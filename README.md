@@ -108,6 +108,7 @@ Base: `http://localhost:8000/api/v1`
 
 - `GET /costs/aggregate`
 - `GET /costs/overview`
+- `GET /costs/date-range`: menor e maior data de referência dos custos (usada para ancorar o filtro padrão do dashboard e das simulações)
 - `GET /dimensions/cost-centers`
 - `GET /dimensions/projects`
 - `GET /dimensions/categories`
