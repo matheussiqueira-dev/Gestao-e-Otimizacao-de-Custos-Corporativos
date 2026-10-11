@@ -10,17 +10,33 @@ export function toInputDate(value: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function getDefaultDashboardDates(): DateWindow {
-  const now = new Date();
-  const endDate = toInputDate(now);
-  const start = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+/**
+ * Anchors default windows on the most recent data: when the latest cost entry is
+ * older than today, use the end of that entry's month instead of today.
+ */
+export function resolveReferenceDate(latestDataDate: string | null | undefined, today: Date = new Date()): Date {
+  if (!latestDataDate) {
+    return today;
+  }
+
+  const latest = new Date(`${latestDataDate}T00:00:00`);
+  if (Number.isNaN(latest.getTime())) {
+    return today;
+  }
+
+  const endOfLatestMonth = new Date(latest.getFullYear(), latest.getMonth() + 1, 0);
+  return endOfLatestMonth < today ? endOfLatestMonth : today;
+}
+
+export function getDefaultDashboardDates(reference: Date = new Date()): DateWindow {
+  const endDate = toInputDate(reference);
+  const start = new Date(reference.getFullYear(), reference.getMonth() - 5, 1);
   return { startDate: toInputDate(start), endDate };
 }
 
-export function getCurrentMonthWindow(): DateWindow {
-  const now = new Date();
-  const startDate = new Date(now.getFullYear(), now.getMonth(), 1);
-  const endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+export function getCurrentMonthWindow(reference: Date = new Date()): DateWindow {
+  const startDate = new Date(reference.getFullYear(), reference.getMonth(), 1);
+  const endDate = new Date(reference.getFullYear(), reference.getMonth() + 1, 0);
   return { startDate: toInputDate(startDate), endDate: toInputDate(endDate) };
 }
 

@@ -8,6 +8,7 @@ import { EmptyState, HeroSection, KpiCard, LoadingCards, Notice, Panel, Pill, Se
 import {
   getAnomalies,
   getBudgetVariance,
+  getCostDateRange,
   getCostOverview,
   getQuickWins,
   getWasteRanking,
@@ -16,7 +17,13 @@ import {
   listProjects
 } from "@/lib/api";
 import { ensureChartsRegistered } from "@/lib/chart";
-import { getDefaultDashboardDates, getPreviousPeriodRange, isDateWindowValid } from "@/lib/date";
+import {
+  DateWindow,
+  getDefaultDashboardDates,
+  getPreviousPeriodRange,
+  isDateWindowValid,
+  resolveReferenceDate
+} from "@/lib/date";
 import { formatCompactPercent, formatCurrency, formatMonthLabel } from "@/lib/format";
 import {
   AnomalyDetectionResponse,
@@ -48,7 +55,8 @@ function parseNumericParam(value: string | null): number | "" {
 export default function DashboardPage() {
   const router = useRouter();
   const pathname = usePathname();
-  const defaults = useMemo(() => getDefaultDashboardDates(), []);
+  const [defaults, setDefaults] = useState<DateWindow>(() => getDefaultDashboardDates());
+  const [filtersReady, setFiltersReady] = useState(false);
   const [draftFilters, setDraftFilters] = useState<DashboardFilters>({
     startDate: defaults.startDate,
     endDate: defaults.endDate,
@@ -78,17 +86,31 @@ export default function DashboardPage() {
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const fromUrl: DashboardFilters = {
-      startDate: params.get("start") ?? defaults.startDate,
-      endDate: params.get("end") ?? defaults.endDate,
-      centerId: parseNumericParam(params.get("center")),
-      projectId: parseNumericParam(params.get("project")),
-      categoryId: parseNumericParam(params.get("category"))
+    const resolveInitialFilters = async () => {
+      let defaultWindow = getDefaultDashboardDates();
+      try {
+        const dateRange = await getCostDateRange();
+        defaultWindow = getDefaultDashboardDates(resolveReferenceDate(dateRange.max_date));
+      } catch {
+        // Keep the today-based window; the dashboard load surfaces API errors.
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl: DashboardFilters = {
+        startDate: params.get("start") ?? defaultWindow.startDate,
+        endDate: params.get("end") ?? defaultWindow.endDate,
+        centerId: parseNumericParam(params.get("center")),
+        projectId: parseNumericParam(params.get("project")),
+        categoryId: parseNumericParam(params.get("category"))
+      };
+      setDefaults(defaultWindow);
+      setDraftFilters(fromUrl);
+      setAppliedFilters(fromUrl);
+      setFiltersReady(true);
     };
-    setDraftFilters(fromUrl);
-    setAppliedFilters(fromUrl);
-  }, [defaults.endDate, defaults.startDate]);
+
+    void resolveInitialFilters();
+  }, []);
 
   useEffect(() => {
     const loadDimensions = async () => {
@@ -110,6 +132,10 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
+    if (!filtersReady) {
+      return;
+    }
+
     const isWindowValid = isDateWindowValid({
       startDate: appliedFilters.startDate,
       endDate: appliedFilters.endDate
@@ -172,7 +198,7 @@ export default function DashboardPage() {
     };
 
     loadDashboard().catch(() => setError("Erro ao carregar dashboard."));
-  }, [appliedFilters]);
+  }, [appliedFilters, filtersReady]);
 
   useEffect(() => {
     if (!shareFeedback) {

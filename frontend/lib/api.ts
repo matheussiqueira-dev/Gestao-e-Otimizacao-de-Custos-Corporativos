@@ -1,6 +1,7 @@
 import {
   AnomalyDetectionResponse,
   BudgetVarianceResponse,
+  CostDateRange,
   CostOverviewResponse,
   DimensionItem,
   QuickWinsResponse,
@@ -112,6 +113,10 @@ export async function getQuickWins(params: {
   appendParam(url, "minimum_total", params.minimumTotal ?? 10000);
   appendParam(url, "top_n", params.topN ?? 10);
   return fetchJSON<QuickWinsResponse>(url.pathname + url.search);
+}
+
+export async function getCostDateRange() {
+  return fetchJSON<CostDateRange>("/api/v1/costs/date-range");
 }
 
 export async function listCostCenters() {

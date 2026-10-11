@@ -27,6 +27,11 @@ class CostOverviewResponse(BaseModel):
     by_category: list[CostAggregateItem]
 
 
+class CostDateRange(BaseModel):
+    min_date: date | None = None
+    max_date: date | None = None
+
+
 class DimensionItem(BaseModel):
     id: int
     code: str
