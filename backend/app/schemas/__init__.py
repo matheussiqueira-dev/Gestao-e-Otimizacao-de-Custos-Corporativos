@@ -1,6 +1,13 @@
 from app.schemas.analytics import AnomalyDetectionResponse, AnomalyItem, WasteRankingItem, WasteRankingResponse
 from app.schemas.budgets import BudgetVarianceItem, BudgetVarianceResponse
-from app.schemas.costs import CostAggregateItem, CostAggregateResponse, CostFilters, CostOverviewResponse, DimensionItem
+from app.schemas.costs import (
+    CostAggregateItem,
+    CostAggregateResponse,
+    CostDateRange,
+    CostFilters,
+    CostOverviewResponse,
+    DimensionItem,
+)
 from app.schemas.opportunities import QuickWinOpportunity, QuickWinsResponse
 from app.schemas.simulations import (
     CutByCategory,
@@ -21,6 +28,7 @@ __all__ = [
     "BudgetVarianceResponse",
     "CostAggregateItem",
     "CostAggregateResponse",
+    "CostDateRange",
     "CostFilters",
     "CostOverviewResponse",
     "CutByCategory",

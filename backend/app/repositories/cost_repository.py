@@ -26,6 +26,15 @@ class CostRepository:
         rows = self.db.execute(select(Category.id, Category.code, Category.name).order_by(Category.name)).all()
         return [{"id": row.id, "code": row.code, "name": row.name} for row in rows]
 
+    def get_reference_date_range(self) -> dict[str, date | None]:
+        row = self.db.execute(
+            select(
+                func.min(CostEntry.reference_date).label("min_date"),
+                func.max(CostEntry.reference_date).label("max_date"),
+            )
+        ).one()
+        return {"min_date": row.min_date, "max_date": row.max_date}
+
     def get_total_cost(self, filters: CostFilters) -> float:
         stmt = self._base_cost_entry_stmt(select(func.coalesce(func.sum(CostEntry.amount), 0).label("total_amount")))
         stmt = self._apply_filters(stmt, filters)

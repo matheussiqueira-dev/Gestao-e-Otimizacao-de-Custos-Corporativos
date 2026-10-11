@@ -8,7 +8,7 @@ from app.api.dependencies import build_cost_filters, require_scope, validate_gro
 from app.core.cache import cache
 from app.db.session import get_db
 from app.repositories import AggregationDimension, CostRepository
-from app.schemas.costs import CostAggregateResponse, CostOverviewResponse, DimensionItem
+from app.schemas.costs import CostAggregateResponse, CostDateRange, CostOverviewResponse, DimensionItem
 from app.schemas.common import ErrorResponse
 from app.services import CostService
 
@@ -77,6 +77,20 @@ def get_cost_overview(
         service = CostService(CostRepository(db))
         response = service.cost_overview(filters)
         return response.model_dump(mode="json")
+
+    return cache.get_or_set_json(key, loader)
+
+
+@router.get("/costs/date-range", response_model=CostDateRange, responses=ERROR_RESPONSES)
+def get_cost_date_range(
+    db: Session = Depends(get_db),
+    _auth=Depends(require_scope("costs:read")),
+) -> CostDateRange | dict:
+    key = cache.build_key("costs:date_range")
+
+    def loader() -> dict:
+        date_range = CostDateRange(**CostRepository(db).get_reference_date_range())
+        return date_range.model_dump(mode="json")
 
     return cache.get_or_set_json(key, loader)
 

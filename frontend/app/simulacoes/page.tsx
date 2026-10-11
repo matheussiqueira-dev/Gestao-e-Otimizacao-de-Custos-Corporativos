@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Bar } from "react-chartjs-2";
 
 import { EmptyState, FlowSteps, HeroSection, KpiCard, Notice, Panel, Pill, SectionTabs } from "@/components/ui";
-import { compareSimulations, listCategories, listCostCenters, runSimulation } from "@/lib/api";
+import { compareSimulations, getCostDateRange, listCategories, listCostCenters, runSimulation } from "@/lib/api";
 import { ensureChartsRegistered } from "@/lib/chart";
-import { getCurrentMonthWindow, isDateWindowValid } from "@/lib/date";
+import { getCurrentMonthWindow, isDateWindowValid, resolveReferenceDate } from "@/lib/date";
 import { formatCompactPercent, formatCurrency } from "@/lib/format";
 import { deleteScenario, listSavedScenarios, SavedScenario, saveScenario } from "@/lib/scenario-storage";
 import {
@@ -150,7 +150,7 @@ function CategoryCutEditor({ categories, cuts, onChange }: CategoryCutEditorProp
 }
 
 export default function SimulacoesPage() {
-  const defaults = getCurrentMonthWindow();
+  const defaults = useMemo(() => getCurrentMonthWindow(), []);
   const [startDate, setStartDate] = useState(defaults.startDate);
   const [endDate, setEndDate] = useState(defaults.endDate);
 
@@ -196,6 +196,19 @@ export default function SimulacoesPage() {
     });
     setSavedScenarios(listSavedScenarios());
   }, []);
+
+  useEffect(() => {
+    getCostDateRange()
+      .then((dateRange) => {
+        const dataWindow = getCurrentMonthWindow(resolveReferenceDate(dateRange.max_date));
+        // Only replace dates the user has not edited while the range was loading.
+        setStartDate((current) => (current === defaults.startDate ? dataWindow.startDate : current));
+        setEndDate((current) => (current === defaults.endDate ? dataWindow.endDate : current));
+      })
+      .catch(() => {
+        // Keep the current-month window when the data range is unavailable.
+      });
+  }, [defaults]);
 
   useEffect(() => {
     if (!scenarioFeedback) {

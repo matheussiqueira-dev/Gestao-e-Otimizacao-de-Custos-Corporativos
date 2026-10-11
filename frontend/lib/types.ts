@@ -1,3 +1,8 @@
+export type CostDateRange = {
+  min_date: string | null;
+  max_date: string | null;
+};
+
 export type DimensionItem = {
   id: number;
   code: string;
