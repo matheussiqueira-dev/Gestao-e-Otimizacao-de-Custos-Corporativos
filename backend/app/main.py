@@ -2,16 +2,13 @@ import logging
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
-from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api import api_router
 from app.core.config import get_settings
 from app.core.exceptions import AppError
-from app.core.observability import RequestContextMiddleware, configure_logging, request_id_ctx
-from app.core.security import RateLimitMiddleware
+from app.core.middleware import configure_middleware
+from app.core.observability import configure_logging, request_id_ctx
 from app.schemas.common import ErrorResponse
 
 settings = get_settings()
@@ -23,26 +20,7 @@ app = FastAPI(
     description="Plataforma de inteligência de custos com simulações, anomalias e ranking de desperdício.",
 )
 
-origins = [origin.strip() for origin in settings.allowed_origins.split(",") if origin.strip()]
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-app.add_middleware(
-    RateLimitMiddleware,
-    enabled=settings.rate_limit_enabled,
-    max_requests=settings.rate_limit_requests,
-    window_seconds=settings.rate_limit_window_seconds,
-)
-app.add_middleware(GZipMiddleware, minimum_size=512)
-app.add_middleware(RequestContextMiddleware)
-
-allowed_hosts = [host.strip() for host in settings.allowed_hosts.split(",") if host.strip()]
-if allowed_hosts and "*" not in allowed_hosts:
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
+configure_middleware(app, settings)
 
 app.include_router(api_router, prefix=settings.api_v1_prefix)
 

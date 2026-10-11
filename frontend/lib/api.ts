@@ -50,6 +50,12 @@ async function fetchJSON<T>(path: string, init?: RequestInit): Promise<T> {
       signal: controller.signal
     });
 
+    if (response.status === 429) {
+      const retryAfter = Number(response.headers.get("Retry-After"));
+      const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? ` em ${retryAfter}s` : " em instantes";
+      throw new Error(`Muitas requisições em pouco tempo. Tente novamente${wait}.`);
+    }
+
     if (!response.ok) {
       const text = await response.text();
       throw new Error(`API error (${response.status}): ${text}`);
