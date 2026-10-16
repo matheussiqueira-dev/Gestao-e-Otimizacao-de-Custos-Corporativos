@@ -17,7 +17,17 @@ class RedisCache:
         self._logger = logging.getLogger("app.cache")
         self._enabled = settings.cache_enabled and redis is not None
         self._default_ttl = settings.cache_ttl_seconds
-        self._client = redis.Redis.from_url(settings.redis_url, decode_responses=True) if self._enabled else None
+        # Short timeouts: an unreachable Redis must degrade to a cache miss, not hang requests.
+        self._client = (
+            redis.Redis.from_url(
+                settings.redis_url,
+                decode_responses=True,
+                socket_connect_timeout=settings.cache_socket_timeout_seconds,
+                socket_timeout=settings.cache_socket_timeout_seconds,
+            )
+            if self._enabled
+            else None
+        )
 
     @property
     def enabled(self) -> bool:

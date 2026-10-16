@@ -158,8 +158,14 @@ Base: `http://localhost:8000/api/v1`
 ### Opção A: Docker Compose (recomendado)
 
 ```bash
+cp .env.example .env   # ajuste credenciais e portas
 docker compose up --build -d
 ```
+
+Postgres, Redis, API e frontend publicam portas apenas em `127.0.0.1`, com healthchecks
+encadeados. A API exige API key (`AUTH_ENABLED=true`) e, com `ENVIRONMENT=production`,
+recusa iniciar sem autenticação ou com a chave de desenvolvimento. O Superset só sobe
+com `SUPERSET_SECRET_KEY` e `SUPERSET_ADMIN_PASSWORD` definidos no `.env`.
 
 Com BI/Superset:
 
@@ -216,6 +222,7 @@ DB_POOL_RECYCLE_SECONDS=1800
 REDIS_URL=redis://localhost:6379/0
 CACHE_ENABLED=true
 CACHE_TTL_SECONDS=300
+CACHE_SOCKET_TIMEOUT_SECONDS=0.5
 ALLOWED_ORIGINS=http://localhost:3000
 ALLOWED_HOSTS=*
 AUTH_ENABLED=false
@@ -233,10 +240,15 @@ LOG_LEVEL=INFO
 ### Frontend (`frontend/.env.local`)
 
 ```env
-NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+# Somente servidor: usados pelo BFF (app/api/v1); nunca chegam ao navegador
+COSTINTEL_API_URL=http://localhost:8000
+COSTINTEL_API_KEY=costintel-dev-key
 NEXT_PUBLIC_SUPERSET_EMBED_URL=http://localhost:8088/superset/dashboard/1/?standalone=1
-NEXT_PUBLIC_API_KEY=costintel-dev-key
 ```
+
+O navegador chama apenas `/api/v1/*` na mesma origem. O Route Handler do Next.js
+repassa para a API FastAPI as rotas de uma allowlist, com timeout e limite de corpo,
+anexando a API key no servidor.
 
 ## Testes e qualidade
 

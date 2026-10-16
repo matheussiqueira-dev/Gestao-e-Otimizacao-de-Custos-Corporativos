@@ -13,9 +13,10 @@ import {
   WasteRankingResponse
 } from "@/lib/types";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+// Requests go to the same-origin BFF (app/api/v1/[...path]/route.ts); the base
+// below only exists to build path + query with the URL API.
+const URL_BUILD_BASE = "http://bff.local";
 const API_TIMEOUT_MS = 20000;
-const PUBLIC_API_KEY = process.env.NEXT_PUBLIC_API_KEY;
 
 type QueryValue = string | number | undefined | null;
 
@@ -75,11 +76,10 @@ async function fetchJSON<T>(path: string, init?: RequestInit): Promise<T> {
   const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
 
   try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+    const response = await fetch(path, {
       ...init,
       headers: {
         ...(init?.headers ?? {}),
-        ...(PUBLIC_API_KEY ? { "X-API-Key": PUBLIC_API_KEY } : {}),
         ...(init?.method && init.method !== "GET" ? { "Content-Type": "application/json" } : {})
       },
       cache: "no-store",
@@ -114,7 +114,7 @@ export async function getCostOverview(params: {
   projectIds?: number[];
   categoryIds?: number[];
 }) {
-  const url = new URL("/api/v1/costs/overview", API_BASE_URL);
+  const url = new URL("/api/v1/costs/overview", URL_BUILD_BASE);
   appendParam(url, "start_date", params.startDate);
   appendParam(url, "end_date", params.endDate);
   appendParam(url, "cost_center_ids", params.costCenterIds);
@@ -124,7 +124,7 @@ export async function getCostOverview(params: {
 }
 
 export async function getWasteRanking(params: { endDate?: string; lookbackMonths?: number; topN?: number }) {
-  const url = new URL("/api/v1/waste/ranking", API_BASE_URL);
+  const url = new URL("/api/v1/waste/ranking", URL_BUILD_BASE);
   appendParam(url, "end_date", params.endDate);
   appendParam(url, "lookback_months", params.lookbackMonths ?? 3);
   appendParam(url, "top_n", params.topN ?? 10);
@@ -132,7 +132,7 @@ export async function getWasteRanking(params: { endDate?: string; lookbackMonths
 }
 
 export async function getAnomalies(params: { endDate?: string; lookbackMonths?: number; thresholdZ?: number; topN?: number }) {
-  const url = new URL("/api/v1/anomalies/detect", API_BASE_URL);
+  const url = new URL("/api/v1/anomalies/detect", URL_BUILD_BASE);
   appendParam(url, "end_date", params.endDate);
   appendParam(url, "lookback_months", params.lookbackMonths ?? 12);
   appendParam(url, "threshold_z", params.thresholdZ ?? 2);
@@ -147,7 +147,7 @@ export async function getQuickWins(params: {
   minimumTotal?: number;
   topN?: number;
 }) {
-  const url = new URL("/api/v1/opportunities/quick-wins", API_BASE_URL);
+  const url = new URL("/api/v1/opportunities/quick-wins", URL_BUILD_BASE);
   appendParam(url, "end_date", params.endDate);
   appendParam(url, "lookback_months", params.lookbackMonths ?? 6);
   appendParam(url, "target_reduction_percent", params.targetReductionPercent ?? 8);
@@ -212,7 +212,7 @@ export async function getBudgetVariance(params: {
   includeOnTrack?: boolean;
   topN?: number;
 }) {
-  const url = new URL("/api/v1/budgets/variance", API_BASE_URL);
+  const url = new URL("/api/v1/budgets/variance", URL_BUILD_BASE);
   const includeOnTrack = params.includeOnTrack ?? true;
   appendParam(url, "start_date", params.startDate);
   appendParam(url, "end_date", params.endDate);

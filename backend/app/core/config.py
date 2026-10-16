@@ -1,6 +1,10 @@
 from functools import lru_cache
+from typing import Self
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEV_API_KEY = "costintel-dev-key"
 
 
 class Settings(BaseSettings):
@@ -17,13 +21,14 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     cache_enabled: bool = True
     cache_ttl_seconds: int = 300
+    cache_socket_timeout_seconds: float = 0.5
 
     allowed_origins: str = "http://localhost:3000"
     allowed_hosts: str = "*"
 
     auth_enabled: bool = False
     api_key_header_name: str = "X-API-Key"
-    api_key_value: str = "costintel-dev-key"
+    api_key_value: str = DEV_API_KEY
     api_keys_json: str | None = None
 
     rate_limit_enabled: bool = True
@@ -36,6 +41,19 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", case_sensitive=False)
+
+    @model_validator(mode="after")
+    def _reject_insecure_production_defaults(self) -> Self:
+        # Fail fast instead of serving production traffic with the public dev key.
+        if self.environment.lower() != "production":
+            return self
+        if not self.auth_enabled:
+            raise ValueError("AUTH_ENABLED must be true when ENVIRONMENT=production")
+        # Mirrors ApiKeyAuthorizer: API_KEYS_JSON, when set, replaces API_KEY_VALUE.
+        uses_dev_key = DEV_API_KEY in self.api_keys_json if self.api_keys_json else self.api_key_value == DEV_API_KEY
+        if uses_dev_key:
+            raise ValueError("The development API key must not be used when ENVIRONMENT=production")
+        return self
 
 
 @lru_cache

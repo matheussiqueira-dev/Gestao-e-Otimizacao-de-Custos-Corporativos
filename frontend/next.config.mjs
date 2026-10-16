@@ -1,7 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  reactStrictMode: true
+  reactStrictMode: true,
+  // Self-contained server bundle for the Docker image; ignored by Vercel.
+  output: "standalone",
+  poweredByHeader: false
 };
 
 export default nextConfig;
-
