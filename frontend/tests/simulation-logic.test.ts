@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+
+import { buildSimulationCsv, escapeCsvCell } from "@/features/simulations/csv";
+import {
+  buildComparisonScenarios,
+  buildTemplateCuts,
+  clampPercent,
+  hasEffectiveCuts,
+  sanitizeAmount,
+  simulationInputsKey
+} from "@/features/simulations/scenario-logic";
+import type { SavedScenario } from "@/lib/scenario-storage";
+import type { SimulationResponse } from "@/lib/types";
+
+const cut = { cost_center_id: 1, percent_cut: 5, absolute_cut: 0 };
+
+function saved(id: string, name: string): SavedScenario {
+  return { id, name, createdAt: "", startDate: "2025-01-01", endDate: "2025-01-31", centerCuts: [cut], categoryCuts: [] };
+}
+
+describe("cut inputs", () => {
+  it("only counts cuts that reduce cost", () => {
+    expect(hasEffectiveCuts({ centerCuts: [{ ...cut, percent_cut: 0 }], categoryCuts: [] })).toBe(false);
+    expect(hasEffectiveCuts({ centerCuts: [], categoryCuts: [{ category_id: 2, percent_cut: 0, absolute_cut: 100 }] })).toBe(true);
+  });
+
+  it("sanitizes free-form amounts and clamps percents", () => {
+    expect(sanitizeAmount("-500")).toBe(0);
+    expect(sanitizeAmount("abc")).toBe(0);
+    expect(sanitizeAmount("1500.5")).toBe(1500.5);
+    expect(clampPercent(75)).toBe(60);
+  });
+
+  it("changes the inputs key when any input changes", () => {
+    const window = { startDate: "2025-01-01", endDate: "2025-01-31" };
+    const base = simulationInputsKey(window, { centerCuts: [cut], categoryCuts: [] });
+
+    expect(simulationInputsKey(window, { centerCuts: [cut], categoryCuts: [] })).toBe(base);
+    expect(simulationInputsKey(window, { centerCuts: [{ ...cut, percent_cut: 6 }], categoryCuts: [] })).not.toBe(base);
+    expect(simulationInputsKey({ ...window, endDate: "2025-02-28" }, { centerCuts: [cut], categoryCuts: [] })).not.toBe(base);
+  });
+
+  it("builds templates from the first two centers and categories", () => {
+    const items = [1, 2, 3].map((id) => ({ id, code: `C${id}`, name: `N${id}` }));
+
+    const template = buildTemplateCuts("aggressive", items, items);
+
+    expect(template.centerCuts.map((item) => [item.cost_center_id, item.percent_cut])).toEqual([
+      [1, 12],
+      [2, 12]
+    ]);
+    expect(template.categoryCuts.every((item) => item.percent_cut === 10)).toBe(true);
+  });
+});
+
+describe("comparison payload", () => {
+  it("puts the current scenario first and disambiguates colliding names", () => {
+    const scenarios = buildComparisonScenarios({
+      saved: [saved("a", "Plano"), saved("b", "plano"), saved("c", "Outro")],
+      selectedIds: ["a", "b"],
+      current: { name: "Plano", centerCuts: [cut], categoryCuts: [] }
+    });
+
+    expect(scenarios.map((item) => item.scenario_name)).toEqual(["Plano (Atual)", "Plano", "plano (2)"]);
+  });
+
+  it("replaces names the API would reject", () => {
+    const scenarios = buildComparisonScenarios({
+      saved: [saved("a", "AB"), saved("b", "x".repeat(120))],
+      selectedIds: ["a", "b"],
+      current: { name: "  ", centerCuts: [cut], categoryCuts: [] }
+    });
+
+    expect(scenarios[0].scenario_name).toBe("Cenário atual");
+    expect(scenarios[1].scenario_name).toBe("Cenário salvo 1");
+    expect([...scenarios[2].scenario_name].length).toBeLessThanOrEqual(80);
+  });
+});
+
+describe("CSV export", () => {
+  it("quotes cells and neutralizes spreadsheet formulas", () => {
+    expect(escapeCsvCell('Centro "A"')).toBe('"Centro ""A"""');
+    expect(escapeCsvCell("=HYPERLINK(\"x\")")).toBe('"\'=HYPERLINK(""x"")"');
+    expect(escapeCsvCell(-150.5)).toBe('"-150.5"');
+  });
+
+  it("exports center and category rankings", () => {
+    const item = { entity_id: 1, entity_name: "@Ops", baseline_amount: 100, projected_amount: 90, estimated_savings: 10, impact_percent: 10 };
+    const result = { center_impact_ranking: [item], category_impact_ranking: [{ ...item, entity_name: "Energia" }] } as SimulationResponse;
+
+    const lines = buildSimulationCsv(result).split("\n");
+
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toBe('"Centro";"\'@Ops";"100";"90";"10";"10"');
+    expect(lines[2].startsWith('"Categoria";"Energia"')).toBe(true);
+  });
+});

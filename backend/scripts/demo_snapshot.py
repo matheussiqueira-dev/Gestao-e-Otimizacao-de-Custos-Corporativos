@@ -13,7 +13,6 @@ Usage (from backend/, with DATABASE_URL pointing to a migrated + seeded database
 import json
 import os
 import random
-from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -243,7 +242,8 @@ def main() -> None:
     rng = random.Random(20261016)
     with TestClient(app) as client:
         cases = [capture(client, request) for request in request_matrix(rng)]
-    _write_json(GOLDEN_FILE, {"generated_on": date.today().isoformat(), "cases": cases})
+    # No timestamp: CI regenerates these files and fails on any diff.
+    _write_json(GOLDEN_FILE, {"cases": cases})
 
     print(f"Dataset: {len(dataset['cost_entries'])} cost entries, {len(dataset['budget_entries'])} budget entries -> {DATASET_FILE}")
     print(f"Golden: {len(cases)} cases -> {GOLDEN_FILE}")

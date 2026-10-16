@@ -312,7 +312,20 @@ npm run lint
 npm run typecheck
 npm test              # Vitest: paridade do motor demo, primitivas numéricas e lógica pura
 npm run build
+npx playwright install chromium   # uma vez
+npm run e2e           # Playwright no build de produção em modo demo: fluxos, mobile e axe (WCAG 2.1 AA)
 ```
+
+### CI (GitHub Actions)
+
+`.github/workflows/ci.yml` roda em cada push/PR:
+
+- **Backend**: pytest com cobertura (incluindo drift entre modelos e migrações num Postgres
+  real), migração + seed, regeneração do snapshot da demo e dos golden files (falha se o
+  comportamento da API mudou sem atualizar a demo) e `pip-audit`.
+- **Frontend**: lint, typecheck, Vitest com cobertura, `npm audit` de produção, build e
+  Playwright (desktop + mobile + acessibilidade).
+- **Docker**: validação do compose e build das imagens.
 
 ## Boas práticas adotadas
 
@@ -326,7 +339,6 @@ npm run build
 
 ## Melhorias futuras
 
-- E2E frontend com Playwright e testes de contrato automatizados entre frontend/backend.
 - RBAC completo com identidade de usuário (JWT/OAuth2).
 - Métricas Prometheus + dashboard de SLI/SLO.
 - Processamento assíncrono para analytics pesados.

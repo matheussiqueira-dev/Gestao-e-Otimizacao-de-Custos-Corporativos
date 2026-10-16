@@ -11,6 +11,9 @@
   --accent-tertiary: #3db9a8;
   --accent-success: #1f8a5c;
   --accent-danger: #c1434d;
+  /* Darker variants for small text on tinted backgrounds (WCAG AA 4.5:1). */
+  --accent-success-text: #166a46;
+  --accent-danger-text: #a3323b;
   --border-soft: rgba(13, 36, 59, 0.14);
   --border-strong: rgba(13, 36, 59, 0.22);
   --shadow-sm: 0 10px 28px rgba(8, 24, 41, 0.09);
@@ -768,13 +771,13 @@ th {
 .badge-positive {
   background: rgba(31, 138, 92, 0.12);
   border-color: rgba(31, 138, 92, 0.26);
-  color: var(--accent-success);
+  color: var(--accent-success-text);
 }
 
 .badge-danger {
   background: rgba(193, 67, 77, 0.12);
   border-color: rgba(193, 67, 77, 0.26);
-  color: var(--accent-danger);
+  color: var(--accent-danger-text);
 }
 
 .pill {
