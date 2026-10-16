@@ -9,7 +9,7 @@ DEV_API_KEY = "costintel-dev-key"
 
 class Settings(BaseSettings):
     app_name: str = "Cost Intelligence Platform"
-    app_version: str = "1.2.0"
+    app_version: str = "2.0.0"
     api_v1_prefix: str = "/api/v1"
     debug: bool = False
     environment: str = "development"

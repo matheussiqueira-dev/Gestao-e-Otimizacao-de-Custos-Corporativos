@@ -105,6 +105,8 @@ class CostRepository:
             .join(Category, Category.id == CostEntry.category_id)
             .where(CostEntry.reference_date.between(start_date, end_date))
             .group_by(CostCenter.name, Category.name)
+            # Deterministic order: rankings sort by amount and keep this order on ties.
+            .order_by(CostCenter.name, Category.name)
         )
         rows = self.db.execute(stmt).all()
         return [

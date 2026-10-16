@@ -69,7 +69,8 @@ class RedisCache:
     def build_key(prefix: str, **kwargs: Any) -> str:
         stable_payload = json.dumps(kwargs, sort_keys=True, default=str)
         digest = sha256(stable_payload.encode("utf-8")).hexdigest()
-        return f"{prefix}:{digest}"
+        # Namespaced by app version: a release never serves payloads cached by the previous one.
+        return f"v{get_settings().app_version}:{prefix}:{digest}"
 
 
 cache = RedisCache()

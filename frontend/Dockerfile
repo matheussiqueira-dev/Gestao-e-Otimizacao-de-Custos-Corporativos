@@ -9,6 +9,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # NEXT_PUBLIC_* values are inlined at build time.
 ARG NEXT_PUBLIC_SUPERSET_EMBED_URL
 ENV NEXT_PUBLIC_SUPERSET_EMBED_URL=$NEXT_PUBLIC_SUPERSET_EMBED_URL
+# Static pages (the demo banner) are rendered at build time with this data source.
+ARG COSTINTEL_DATA_SOURCE=api
+ENV COSTINTEL_DATA_SOURCE=$COSTINTEL_DATA_SOURCE
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

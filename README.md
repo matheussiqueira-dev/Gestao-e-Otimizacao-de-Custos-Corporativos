@@ -39,7 +39,8 @@ Arquitetura baseada em App Router com design system customizado:
 - UI orientada a decisão executiva.
 - Tokens visuais e componentes reutilizáveis.
 - Fluxos avançados de dashboard e simulação.
-- Integração direta com APIs versionadas do backend.
+- Backend-for-frontend (Route Handlers em `app/api/v1`): o navegador só chama a própria origem.
+- Duas fontes de dados atrás do BFF: a API FastAPI (`api`) ou um motor em memória (`demo`).
 
 Principais decisões:
 
@@ -47,6 +48,28 @@ Principais decisões:
 - Filtros aplicáveis e compartilháveis por URL.
 - Simulações com biblioteca de cenários no `localStorage`.
 - Integração de features analíticas e orçamentárias no dashboard.
+- Código organizado por feature (`features/dashboard`, `features/simulations`) com lógica pura testável.
+
+### Modo demonstração sem infraestrutura
+
+O mesmo frontend publica uma demo pública (por exemplo, na Vercel) sem Postgres, Redis
+ou API: com `COSTINTEL_DATA_SOURCE=demo` (padrão quando `COSTINTEL_API_URL` não está
+definido), o BFF responde a partir de `frontend/lib/server/demo`, um port em TypeScript
+dos serviços Python sobre o dataset sintético exportado do banco.
+
+- A demo continua dinâmica: qualquer filtro, janela ou corte é calculado no servidor.
+- A paridade é verificada por testes: 270 respostas reais da API (`tests/golden`) são
+  reproduzidas exatamente, e as primitivas numéricas do Python (`sum`, `math.fsum`,
+  `statistics.fmean/pstdev`, `round`) foram portadas bit a bit e testadas contra o CPython.
+- A interface exibe um aviso de "dados sintéticos" nesse modo.
+
+Para regenerar dataset e golden files após mudar regras ou seed (banco migrado e populado):
+
+```bash
+cd backend
+python -m scripts.demo_snapshot
+python -m scripts.pymath_golden
+```
 
 ## Stack e tecnologias
 
@@ -150,7 +173,7 @@ Base: `http://localhost:8000/api/v1`
 ### Pré-requisitos
 
 - Docker e Docker Compose
-- Node.js 20+
+- Node.js 22.12+ (Vitest 5 exige 22.12 ou 24+)
 - Python 3.12+
 - PostgreSQL e Redis (para execução manual)
 
@@ -178,7 +201,15 @@ Serviços:
 - Backend: `http://localhost:8000`
 - Superset: `http://localhost:8088` (profile `bi`)
 
-### Opção B: execução manual
+### Opção B: só o frontend, em modo demo
+
+```bash
+cd frontend
+npm install
+npm run dev   # sem COSTINTEL_API_URL, os dados vêm do motor de demonstração
+```
+
+### Opção C: execução manual completa
 
 ### Banco e dados
 
@@ -217,7 +248,7 @@ npm run dev
 
 ```env
 APP_NAME=Cost Intelligence Platform
-APP_VERSION=1.2.0
+APP_VERSION=2.0.0
 API_V1_PREFIX=/api/v1
 DEBUG=true
 ENVIRONMENT=development
@@ -247,10 +278,16 @@ LOG_LEVEL=INFO
 
 ```env
 # Somente servidor: usados pelo BFF (app/api/v1); nunca chegam ao navegador
+COSTINTEL_DATA_SOURCE=api            # api | demo (padrão: api se COSTINTEL_API_URL existir)
 COSTINTEL_API_URL=http://localhost:8000
 COSTINTEL_API_KEY=costintel-dev-key
+# Públicos (inlined no build)
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
 NEXT_PUBLIC_SUPERSET_EMBED_URL=http://localhost:8088/superset/dashboard/1/?standalone=1
 ```
+
+`COSTINTEL_DATA_SOURCE` também é lido no build para renderizar o aviso de demo nas
+páginas estáticas; ao trocar a fonte de dados, gere um novo build.
 
 O navegador chama apenas `/api/v1/*` na mesma origem. O Route Handler do Next.js
 repassa para a API FastAPI as rotas de uma allowlist, com timeout e limite de corpo,
@@ -262,7 +299,9 @@ anexando a API key no servidor.
 
 ```bash
 cd backend
-python -m pytest
+python -m pytest --cov=app
+# testes de migração contra um Postgres descartável:
+TEST_DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/costintel_test python -m pytest tests/test_migrations.py
 ```
 
 ### Frontend
@@ -271,6 +310,7 @@ python -m pytest
 cd frontend
 npm run lint
 npm run typecheck
+npm test              # Vitest: paridade do motor demo, primitivas numéricas e lógica pura
 npm run build
 ```
 

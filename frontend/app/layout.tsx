@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Space_Grotesk, Source_Serif_4 } from "next/font/google";
 
+import { DemoBanner } from "@/components/demo-banner";
 import { TopNavigation } from "@/components/top-navigation";
 
 import "./globals.css";
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </div>
           <TopNavigation />
         </header>
+        <DemoBanner />
         <main id="main-content" className="main-container">
           {children}
         </main>
