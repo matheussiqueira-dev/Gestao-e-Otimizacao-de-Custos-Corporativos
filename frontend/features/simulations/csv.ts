@@ -1,0 +1,34 @@
+import type { SimulationResponse } from "@/lib/types";
+
+// Spreadsheet apps execute cells starting with these characters as formulas.
+const FORMULA_TRIGGERS = /^[=+\-@\t\r]/;
+
+/** Quotes a cell and neutralizes formula injection for text values (CWE-1236). */
+export function escapeCsvCell(value: string | number): string {
+  let text = String(value);
+  if (typeof value === "string" && FORMULA_TRIGGERS.test(text)) {
+    text = `'${text}`;
+  }
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+export function buildSimulationCsv(result: SimulationResponse): string {
+  const header = ["Tipo", "Entidade", "Baseline", "Projetado", "Economia", "Impacto%"];
+  const rows = [
+    ...result.center_impact_ranking.map((item) => ["Centro", item.entity_name, item.baseline_amount, item.projected_amount, item.estimated_savings, item.impact_percent]),
+    ...result.category_impact_ranking.map((item) => ["Categoria", item.entity_name, item.baseline_amount, item.projected_amount, item.estimated_savings, item.impact_percent])
+  ];
+  return [header, ...rows].map((row) => row.map(escapeCsvCell).join(";")).join("\n");
+}
+
+export function downloadCsv(filename: string, csv: string) {
+  // The BOM makes Excel read the file as UTF-8 (accents in entity names).
+  const blob = new Blob(["﻿", csv], { type: "text/csv;charset=utf-8;" });
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  // Revoking synchronously can cancel the download in some browsers.
+  setTimeout(() => window.URL.revokeObjectURL(url), 0);
+}

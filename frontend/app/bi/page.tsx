@@ -1,7 +1,15 @@
+import type { Metadata } from "next";
+
 import { EmptyState, HeroSection, Panel } from "@/components/ui";
 
 const supersetEmbedUrl = process.env.NEXT_PUBLIC_SUPERSET_EMBED_URL;
 const hasEmbed = Boolean(supersetEmbedUrl);
+
+export const metadata: Metadata = {
+  title: "Camada de BI",
+  description: "Dashboards do Apache Superset sobre as views analíticas de custos.",
+  alternates: { canonical: "/bi" }
+};
 
 export default function BIPage() {
   return (
