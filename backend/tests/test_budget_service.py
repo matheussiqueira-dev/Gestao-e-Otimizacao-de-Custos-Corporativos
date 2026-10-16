@@ -39,3 +39,20 @@ def test_budget_variance_can_filter_on_track_rows() -> None:
     )
 
     assert all(item.status != "on_track" for item in result.items)
+
+
+def test_budget_totals_cover_all_centers_even_when_rows_are_filtered() -> None:
+    service = BudgetService(FakeBudgetRepository())  # type: ignore[arg-type]
+
+    result = service.variance_by_center(
+        period_start=date(2025, 1, 1),
+        period_end=date(2025, 1, 31),
+        tolerance_percent=2.0,
+        include_on_track=False,
+        top_n=1,
+    )
+
+    assert [item.cost_center for item in result.items] == ["Operacoes"]
+    assert result.total_planned == 225000.0
+    assert result.total_actual == 229700.0
+    assert result.total_variance == 4700.0

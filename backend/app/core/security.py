@@ -111,19 +111,21 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         max_requests: int,
         window_seconds: int,
         enabled: bool = True,
+        trust_forwarded_for: bool = False,
     ) -> None:
         super().__init__(app)
         self._enabled = enabled
+        self._trust_forwarded_for = trust_forwarded_for
         self._max_requests = max_requests
         self._window_seconds = window_seconds
         self._events: defaultdict[str, deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
 
-    @staticmethod
-    def _get_client_key(request: Request) -> str:
-        forwarded_for = request.headers.get("X-Forwarded-For")
-        if forwarded_for:
-            return forwarded_for.split(",")[0].strip()
+    def _get_client_key(self, request: Request) -> str:
+        if self._trust_forwarded_for:
+            forwarded_for = request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+            if forwarded_for:
+                return forwarded_for
         if request.client and request.client.host:
             return request.client.host
         return "unknown"
@@ -131,6 +133,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     def _consume(self, key: str, now: float) -> tuple[bool, int, int]:
         window_start = now - self._window_seconds
         with self._lock:
+            self._evict_idle_clients(window_start)
             timestamps = self._events[key]
             while timestamps and timestamps[0] <= window_start:
                 timestamps.popleft()
@@ -143,6 +146,12 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             timestamps.append(now)
             remaining_after_request = self._max_requests - len(timestamps)
             return True, remaining_after_request, self._window_seconds
+
+    def _evict_idle_clients(self, window_start: float) -> None:
+        # Keeps memory bounded by active clients; called with the lock held.
+        idle_keys = [key for key, timestamps in self._events.items() if not timestamps or timestamps[-1] <= window_start]
+        for key in idle_keys:
+            del self._events[key]
 
     async def dispatch(self, request: Request, call_next):  # type: ignore[no-untyped-def]
         if not self._enabled or request.url.path == "/health":

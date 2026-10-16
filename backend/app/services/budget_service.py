@@ -25,7 +25,7 @@ class BudgetService:
             cost_center_ids=cost_center_ids,
         )
 
-        items: list[BudgetVarianceItem] = []
+        all_items: list[BudgetVarianceItem] = []
         for row in rows:
             planned = round(row["planned_amount"], 2)
             actual = round(row["actual_amount"], 2)
@@ -47,10 +47,7 @@ class BudgetService:
             else:
                 status = "under_budget"
 
-            if not include_on_track and status == "on_track":
-                continue
-
-            items.append(
+            all_items.append(
                 BudgetVarianceItem(
                     cost_center_id=row["cost_center_id"],
                     cost_center=row["cost_center"],
@@ -62,13 +59,16 @@ class BudgetService:
                 )
             )
 
+        # Totals describe the whole period/selection; include_on_track and top_n
+        # only shape the returned item list.
+        total_planned = round(sum(item.planned_amount for item in all_items), 2)
+        total_actual = round(sum(item.actual_amount for item in all_items), 2)
+        total_variance = round(total_actual - total_planned, 2)
+
+        items = [item for item in all_items if include_on_track or item.status != "on_track"]
         items.sort(key=lambda item: abs(item.variance_amount), reverse=True)
         if top_n is not None:
             items = items[:top_n]
-
-        total_planned = round(sum(item.planned_amount for item in items), 2)
-        total_actual = round(sum(item.actual_amount for item in items), 2)
-        total_variance = round(total_actual - total_planned, 2)
 
         return BudgetVarianceResponse(
             period_start=period_start,

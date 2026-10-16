@@ -34,6 +34,42 @@ function appendParam(url: URL, key: string, value: QueryValue | QueryValue[]) {
   }
 }
 
+type ApiErrorBody = {
+  detail?: unknown;
+  request_id?: string;
+};
+
+function extractErrorDetail(detail: unknown): string | null {
+  if (typeof detail === "string") {
+    return detail;
+  }
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((item) => (item && typeof item === "object" && "msg" in item ? String((item as { msg: unknown }).msg) : null))
+      .filter((message): message is string => Boolean(message));
+    return messages.length > 0 ? messages.join("; ") : null;
+  }
+  return null;
+}
+
+/** Turns the backend ErrorResponse into a message fit for the UI instead of raw JSON. */
+function describeApiError(status: number, rawBody: string): string {
+  let body: ApiErrorBody | null = null;
+  try {
+    body = JSON.parse(rawBody) as ApiErrorBody;
+  } catch {
+    body = null;
+  }
+
+  const reference = body?.request_id ? ` (ref. ${body.request_id})` : "";
+  if (status >= 500) {
+    return `A API encontrou um erro interno. Tente novamente em instantes${reference}.`;
+  }
+
+  const detail = extractErrorDetail(body?.detail);
+  return detail ? `Erro da API (${status}): ${detail}` : `Erro da API (${status}).`;
+}
+
 async function fetchJSON<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
@@ -57,8 +93,7 @@ async function fetchJSON<T>(path: string, init?: RequestInit): Promise<T> {
     }
 
     if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`API error (${response.status}): ${text}`);
+      throw new Error(describeApiError(response.status, await response.text()));
     }
 
     return (await response.json()) as T;

@@ -29,6 +29,7 @@ def configure_middleware(app: FastAPI, settings: Settings) -> None:
         enabled=settings.rate_limit_enabled,
         max_requests=settings.rate_limit_requests,
         window_seconds=settings.rate_limit_window_seconds,
+        trust_forwarded_for=settings.rate_limit_trust_forwarded_for,
     )
     app.add_middleware(GZipMiddleware, minimum_size=512)
     app.add_middleware(RequestContextMiddleware)

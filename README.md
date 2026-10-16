@@ -225,6 +225,8 @@ API_KEYS_JSON={"costintel-dev-key":["*"]}
 RATE_LIMIT_ENABLED=true
 RATE_LIMIT_REQUESTS=120
 RATE_LIMIT_WINDOW_SECONDS=60
+# true apenas atrás de um proxy reverso que sobrescreve X-Forwarded-For
+RATE_LIMIT_TRUST_FORWARDED_FOR=false
 LOG_LEVEL=INFO
 ```
 

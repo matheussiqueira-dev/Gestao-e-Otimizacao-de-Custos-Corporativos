@@ -8,7 +8,14 @@ import { compareSimulations, getCostDateRange, listCategories, listCostCenters, 
 import { ensureChartsRegistered } from "@/lib/chart";
 import { getCurrentMonthWindow, isDateWindowValid, resolveReferenceDate } from "@/lib/date";
 import { formatCompactPercent, formatCurrency } from "@/lib/format";
-import { deleteScenario, listSavedScenarios, SavedScenario, saveScenario } from "@/lib/scenario-storage";
+import {
+  deleteScenario,
+  listSavedScenarios,
+  SavedScenario,
+  saveScenario,
+  SCENARIO_NAME_MAX_LENGTH,
+  SCENARIO_NAME_MIN_LENGTH
+} from "@/lib/scenario-storage";
 import {
   DimensionItem,
   SimulationComparisonResponse,
@@ -174,7 +181,7 @@ export default function SimulacoesPage() {
   const [error, setError] = useState<string | null>(null);
   const [comparisonError, setComparisonError] = useState<string | null>(null);
 
-  const hasCuts = centerCuts.length > 0 || categoryCuts.length > 0;
+  const hasCuts = [...centerCuts, ...categoryCuts].some((cut) => cut.percent_cut > 0 || cut.absolute_cut > 0);
 
   useEffect(() => {
     const loadDimensions = async () => {
@@ -278,29 +285,37 @@ export default function SimulacoesPage() {
 
   const persistScenario = () => {
     const normalizedName = scenarioName.trim();
-    if (!normalizedName) {
-      setScenarioFeedback("Defina um nome para salvar o cenário.");
+    if (normalizedName.length < SCENARIO_NAME_MIN_LENGTH) {
+      setScenarioFeedback(`Defina um nome com pelo menos ${SCENARIO_NAME_MIN_LENGTH} caracteres para salvar o cenário.`);
       return;
     }
     if (!hasCuts) {
-      setScenarioFeedback("Adicione ao menos um corte antes de salvar.");
+      setScenarioFeedback("Defina ao menos um corte maior que zero antes de salvar.");
       return;
     }
 
-    const next = saveScenario({
-      name: normalizedName,
-      startDate,
-      endDate,
-      centerCuts,
-      categoryCuts
-    });
-    setSavedScenarios(next);
-    setScenarioFeedback(`Cenário "${normalizedName}" salvo.`);
+    try {
+      const next = saveScenario({
+        name: normalizedName,
+        startDate,
+        endDate,
+        centerCuts,
+        categoryCuts
+      });
+      setSavedScenarios(next);
+      setScenarioFeedback(`Cenário "${normalizedName}" salvo.`);
+    } catch {
+      setScenarioFeedback("Não foi possível salvar: o armazenamento do navegador está indisponível ou cheio.");
+    }
   };
 
   const removeScenario = (id: string) => {
-    setSavedScenarios(deleteScenario(id));
-    setScenarioFeedback("Cenário removido.");
+    try {
+      setSavedScenarios(deleteScenario(id));
+      setScenarioFeedback("Cenário removido.");
+    } catch {
+      setScenarioFeedback("Não foi possível remover: o armazenamento do navegador está indisponível.");
+    }
   };
 
   const toggleScenarioSelection = (id: string) => {
@@ -314,7 +329,7 @@ export default function SimulacoesPage() {
     }
 
     if (!hasCuts) {
-      setError("Adicione pelo menos um corte para executar a simulação.");
+      setError("Defina pelo menos um corte maior que zero para executar a simulação.");
       return;
     }
 
@@ -336,18 +351,31 @@ export default function SimulacoesPage() {
   };
 
   const executeComparison = async () => {
+    // The API rejects names shorter than the minimum, longer than the maximum or
+    // repeated (case-insensitive), so every scenario gets a valid, unique label.
+    const usedNames = new Set<string>();
+    const reserveScenarioName = (rawName: string, fallback: string, firstCollisionLabel: string) => {
+      const trimmed = rawName.trim();
+      const base = (trimmed.length >= SCENARIO_NAME_MIN_LENGTH ? trimmed : fallback).slice(0, SCENARIO_NAME_MAX_LENGTH - 10);
+      let candidate = base;
+      for (let attempt = 1; usedNames.has(candidate.toLowerCase()); attempt += 1) {
+        candidate = `${base} (${attempt === 1 ? firstCollisionLabel : attempt + 1})`;
+      }
+      usedNames.add(candidate.toLowerCase());
+      return candidate;
+    };
+
     const selectedSavedScenarios = savedScenarios.filter((scenario) => selectedScenarioIds.includes(scenario.id));
-    const scenarios = selectedSavedScenarios.map((scenario) => ({
-      scenario_name: scenario.name,
-      center_cuts: scenario.centerCuts,
-      category_cuts: scenario.categoryCuts
-    }));
+    const scenarios: Array<{ scenario_name: string; center_cuts: SimulationCutCenter[]; category_cuts: SimulationCutCategory[] }> =
+      selectedSavedScenarios.map((scenario, index) => ({
+        scenario_name: reserveScenarioName(scenario.name, `Cenário salvo ${index + 1}`, "2"),
+        center_cuts: scenario.centerCuts,
+        category_cuts: scenario.categoryCuts
+      }));
 
     if (includeCurrentScenario && hasCuts) {
-      const baseName = scenarioName.trim() || "Cenário atual";
-      const hasNameCollision = scenarios.some((scenario) => scenario.scenario_name.trim().toLowerCase() === baseName.toLowerCase());
       scenarios.unshift({
-        scenario_name: hasNameCollision ? `${baseName} (Atual)` : baseName,
+        scenario_name: reserveScenarioName(scenarioName, "Cenário atual", "Atual"),
         center_cuts: centerCuts,
         category_cuts: categoryCuts
       });
@@ -404,13 +432,14 @@ export default function SimulacoesPage() {
 
     const rows = [header, ...centerRows, ...categoryRows];
     const csv = rows.map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(";")).join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.download = "simulacao-custos.csv";
     link.click();
-    window.URL.revokeObjectURL(url);
+    // Revoking synchronously can cancel the download in some browsers.
+    setTimeout(() => window.URL.revokeObjectURL(url), 0);
   };
 
   const centerImpactChart = useMemo(() => {
@@ -568,6 +597,8 @@ export default function SimulacoesPage() {
             id="scenario-name"
             type="text"
             placeholder="Ex.: Redução operacional Q2"
+            minLength={SCENARIO_NAME_MIN_LENGTH}
+            maxLength={SCENARIO_NAME_MAX_LENGTH}
             value={scenarioName}
             onChange={(event) => setScenarioName(event.target.value)}
           />
@@ -689,7 +720,7 @@ export default function SimulacoesPage() {
         <button className="button button-primary" type="button" onClick={executeSimulation} disabled={loading}>
           {loading ? "Calculando cenário..." : "Executar simulação"}
         </button>
-        {!hasCuts && <p className="helper-text">Adicione pelo menos um corte para executar.</p>}
+        {!hasCuts && <p className="helper-text">Defina pelo menos um corte maior que zero para executar.</p>}
         {result && (
           <button className="button" type="button" onClick={exportCsv}>
             Exportar resultado (CSV)

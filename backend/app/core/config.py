@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     rate_limit_requests: int = 120
     rate_limit_window_seconds: int = 60
+    # Only enable behind a reverse proxy that overwrites X-Forwarded-For;
+    # otherwise any client can spoof the header to bypass the limit.
+    rate_limit_trust_forwarded_for: bool = False
 
     log_level: str = "INFO"
 
