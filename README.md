@@ -187,7 +187,7 @@ psql -h localhost -U cost_user -d costintel -f db/bi_views.sql
 
 ```bash
 cd backend
-pip install -r requirements.txt
+pip install -r requirements-dev.txt -c requirements.lock
 uvicorn app.main:app --reload --port 8000
 ```
 
