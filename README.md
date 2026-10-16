@@ -91,9 +91,8 @@ Principais decisões:
 │   ├── components
 │   ├── lib
 │   └── package*.json
+├── backend/migrations   # Alembic: schema + views de BI
 ├── db
-│   ├── schema.sql
-│   ├── bi_views.sql
 │   └── seeds/seed_data.sql
 ├── bi/superset
 ├── infra
@@ -183,11 +182,18 @@ Serviços:
 
 ### Banco e dados
 
+O schema (tabelas, índices e views de BI) é versionado com Alembic em
+`backend/migrations`. Com o `DATABASE_URL` apontando para o Postgres:
+
 ```bash
-psql -h localhost -U cost_user -d costintel -f db/schema.sql
-psql -h localhost -U cost_user -d costintel -f db/seeds/seed_data.sql
-psql -h localhost -U cost_user -d costintel -f db/bi_views.sql
+cd backend
+python -m app.db.migrate   # alembic upgrade head + seed sintético se o banco estiver vazio
 ```
+
+Para uma nova migração: `alembic revision --autogenerate -m "descricao"`. O teste
+`tests/test_migrations.py` (ativado com `TEST_DATABASE_URL`) falha se modelos e
+migrações divergirem. Bancos criados pelo antigo `db/schema.sql` são adotados
+automaticamente (stamp na revisão `0001`, que reproduz aquele schema).
 
 ### Backend
 
@@ -283,7 +289,6 @@ npm run build
 - E2E frontend com Playwright e testes de contrato automatizados entre frontend/backend.
 - RBAC completo com identidade de usuário (JWT/OAuth2).
 - Métricas Prometheus + dashboard de SLI/SLO.
-- Pipeline de migração de schema com Alembic.
 - Processamento assíncrono para analytics pesados.
 
 Autoria: Matheus Siqueira  

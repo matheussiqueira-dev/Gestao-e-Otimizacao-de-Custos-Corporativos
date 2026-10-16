@@ -4,7 +4,7 @@ Este diretório concentra a camada de BI baseada em Apache Superset.
 
 ## Pré-requisitos
 - Superset rodando (via `docker-compose` deste projeto ou instalação própria).
-- Banco PostgreSQL com `db/schema.sql`, `db/seeds/seed_data.sql` e `db/bi_views.sql` aplicados.
+- Banco PostgreSQL migrado e populado (`python -m app.db.migrate`, executado pelo serviço `migrate` do compose).
 
 ## Passos de configuração
 1. No Superset, crie a conexão para PostgreSQL:

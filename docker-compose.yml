@@ -13,9 +13,6 @@ services:
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
-      - ./db/seeds/seed_data.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
-      - ./db/bi_views.sql:/docker-entrypoint-initdb.d/03_views.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -33,6 +30,22 @@ services:
       timeout: 3s
       retries: 20
 
+  # One-shot: Alembic migrations, then the synthetic seed when the database is empty.
+  migrate:
+    build:
+      context: ./backend
+    container_name: costintel-migrate
+    command: ["python", "-m", "app.db.migrate"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cost_user}:${POSTGRES_PASSWORD:-cost_pass}@postgres:5432/${POSTGRES_DB:-costintel}
+      SEED_FILE: /seeds/seed_data.sql
+    volumes:
+      - ./db/seeds:/seeds:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
   backend:
     build:
       context: ./backend
@@ -48,8 +61,8 @@ services:
       API_KEY_VALUE: ${COSTINTEL_API_KEY:-costintel-dev-key}
       LOG_LEVEL: INFO
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
     ports:
@@ -80,10 +93,8 @@ services:
       SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:-}
       SUPERSET_DATABASE_URI: postgresql+psycopg2://${POSTGRES_USER:-cost_user}:${POSTGRES_PASSWORD:-cost_pass}@postgres:5432/${POSTGRES_DB:-costintel}
     depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:${SUPERSET_HOST_PORT:-8088}:8088"
     # Refuses to start without a secret key and admin password set in .env.

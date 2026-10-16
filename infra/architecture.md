@@ -6,9 +6,9 @@
 - Padronização de variáveis de ambiente e Docker.
 
 ## Fase 2 - Dados
-- Modelo relacional normalizado em `db/schema.sql`.
+- Modelo relacional normalizado, versionado com Alembic em `backend/migrations`.
 - Seeds sintéticos em `db/seeds/seed_data.sql`.
-- Views analíticas para BI em `db/bi_views.sql`.
+- Views analíticas para BI criadas pela migração baseline (`0001`).
 
 ## Fase 3 - Backend
 - API FastAPI por camadas.
