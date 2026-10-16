@@ -29,3 +29,6 @@ Thumbs.db
 
 # TypeScript incremental
 *.tsbuildinfo
+
+# Gerado pelo Next.js (next dev/build/typegen)
+frontend/next-env.d.ts

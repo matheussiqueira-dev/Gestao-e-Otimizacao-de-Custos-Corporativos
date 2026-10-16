@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Bar } from "react-chartjs-2";
 
 import { EmptyState, FlowSteps, HeroSection, KpiCard, Notice, Panel, Pill, SectionTabs } from "@/components/ui";
@@ -10,11 +10,13 @@ import { getCurrentMonthWindow, isDateWindowValid, resolveReferenceDate } from "
 import { formatCompactPercent, formatCurrency } from "@/lib/format";
 import {
   deleteScenario,
+  getServerScenariosSnapshot,
   listSavedScenarios,
   SavedScenario,
   saveScenario,
   SCENARIO_NAME_MAX_LENGTH,
-  SCENARIO_NAME_MIN_LENGTH
+  SCENARIO_NAME_MIN_LENGTH,
+  subscribeToScenarios
 } from "@/lib/scenario-storage";
 import {
   DimensionItem,
@@ -168,9 +170,14 @@ export default function SimulacoesPage() {
   const [draftCenterId, setDraftCenterId] = useState<number | "">("");
   const [draftCategoryId, setDraftCategoryId] = useState<number | "">("");
   const [scenarioName, setScenarioName] = useState("");
-  const [savedScenarios, setSavedScenarios] = useState<SavedScenario[]>([]);
+  const savedScenarios = useSyncExternalStore(subscribeToScenarios, listSavedScenarios, getServerScenariosSnapshot);
   const [scenarioFeedback, setScenarioFeedback] = useState<string | null>(null);
   const [selectedScenarioIds, setSelectedScenarioIds] = useState<string[]>([]);
+  // Drops ids of scenarios deleted here or in another tab.
+  const activeSelectedIds = useMemo(
+    () => selectedScenarioIds.filter((id) => savedScenarios.some((scenario) => scenario.id === id)),
+    [savedScenarios, selectedScenarioIds]
+  );
   const [includeCurrentScenario, setIncludeCurrentScenario] = useState(true);
 
   const [result, setResult] = useState<SimulationResponse | null>(null);
@@ -201,7 +208,6 @@ export default function SimulacoesPage() {
       setDimensionsLoading(false);
       setError("Falha ao carregar dimensões para simulação.");
     });
-    setSavedScenarios(listSavedScenarios());
   }, []);
 
   useEffect(() => {
@@ -224,10 +230,6 @@ export default function SimulacoesPage() {
     const timer = setTimeout(() => setScenarioFeedback(null), 2800);
     return () => clearTimeout(timer);
   }, [scenarioFeedback]);
-
-  useEffect(() => {
-    setSelectedScenarioIds((current) => current.filter((id) => savedScenarios.some((scenario) => scenario.id === id)));
-  }, [savedScenarios]);
 
   const addCenterCut = () => {
     if (!draftCenterId || centerCuts.some((item) => item.cost_center_id === draftCenterId)) {
@@ -295,14 +297,13 @@ export default function SimulacoesPage() {
     }
 
     try {
-      const next = saveScenario({
+      saveScenario({
         name: normalizedName,
         startDate,
         endDate,
         centerCuts,
         categoryCuts
       });
-      setSavedScenarios(next);
       setScenarioFeedback(`Cenário "${normalizedName}" salvo.`);
     } catch {
       setScenarioFeedback("Não foi possível salvar: o armazenamento do navegador está indisponível ou cheio.");
@@ -311,7 +312,7 @@ export default function SimulacoesPage() {
 
   const removeScenario = (id: string) => {
     try {
-      setSavedScenarios(deleteScenario(id));
+      deleteScenario(id);
       setScenarioFeedback("Cenário removido.");
     } catch {
       setScenarioFeedback("Não foi possível remover: o armazenamento do navegador está indisponível.");
@@ -365,7 +366,7 @@ export default function SimulacoesPage() {
       return candidate;
     };
 
-    const selectedSavedScenarios = savedScenarios.filter((scenario) => selectedScenarioIds.includes(scenario.id));
+    const selectedSavedScenarios = savedScenarios.filter((scenario) => activeSelectedIds.includes(scenario.id));
     const scenarios: Array<{ scenario_name: string; center_cuts: SimulationCutCenter[]; category_cuts: SimulationCutCategory[] }> =
       selectedSavedScenarios.map((scenario, index) => ({
         scenario_name: reserveScenarioName(scenario.name, `Cenário salvo ${index + 1}`, "2"),
@@ -474,7 +475,7 @@ export default function SimulacoesPage() {
       {
         title: "Comparar cenários",
         description: "Selecione opções e ranqueie estratégias.",
-        status: comparisonResult ? "done" : selectedScenarioIds.length > 0 ? "current" : "upcoming"
+        status: comparisonResult ? "done" : activeSelectedIds.length > 0 ? "current" : "upcoming"
       },
       {
         title: "Publicar plano",
@@ -482,7 +483,7 @@ export default function SimulacoesPage() {
         status: result ? "current" : "upcoming"
       }
     ],
-    [comparisonResult, hasCuts, result, selectedScenarioIds.length]
+    [comparisonResult, hasCuts, result, activeSelectedIds.length]
   );
 
   return (
@@ -644,7 +645,7 @@ export default function SimulacoesPage() {
                   </div>
                   <div className="inline-actions">
                     <button className="button" type="button" onClick={() => toggleScenarioSelection(scenario.id)}>
-                      {selectedScenarioIds.includes(scenario.id) ? "Remover da comparação" : "Selecionar p/ comparação"}
+                      {activeSelectedIds.includes(scenario.id) ? "Remover da comparação" : "Selecionar p/ comparação"}
                     </button>
                     <button className="button" type="button" onClick={() => applySavedScenario(scenario)}>
                       Carregar

@@ -52,8 +52,8 @@ Principais decisões:
 
 ### Frontend
 
-- Next.js 14
-- React 18
+- Next.js 16 (Turbopack)
+- React 19
 - TypeScript
 - Chart.js + react-chartjs-2
 
@@ -252,6 +252,7 @@ python -m pytest
 ```bash
 cd frontend
 npm run lint
+npm run typecheck
 npm run build
 ```
 

@@ -36,6 +36,8 @@ import {
 
 ensureChartsRegistered();
 
+const INVALID_WINDOW_MESSAGE = "A data inicial precisa ser menor ou igual à data final.";
+
 type DashboardFilters = {
   startDate: string;
   endDate: string;
@@ -131,19 +133,16 @@ export default function DashboardPage() {
     });
   }, []);
 
+  // Derived rather than stored, so an invalid URL window never triggers a fetch.
+  const appliedWindowValid = isDateWindowValid({
+    startDate: appliedFilters.startDate,
+    endDate: appliedFilters.endDate
+  });
+  const visibleError = filtersReady && !appliedWindowValid ? INVALID_WINDOW_MESSAGE : error;
+  const isLoading = loading && appliedWindowValid;
+
   useEffect(() => {
-    if (!filtersReady) {
-      return;
-    }
-
-    const isWindowValid = isDateWindowValid({
-      startDate: appliedFilters.startDate,
-      endDate: appliedFilters.endDate
-    });
-
-    if (!isWindowValid) {
-      setError("A data inicial precisa ser menor ou igual à data final.");
-      setLoading(false);
+    if (!filtersReady || !appliedWindowValid) {
       return;
     }
 
@@ -198,7 +197,7 @@ export default function DashboardPage() {
     };
 
     loadDashboard().catch(() => setError("Erro ao carregar dashboard."));
-  }, [appliedFilters, filtersReady]);
+  }, [appliedFilters, appliedWindowValid, filtersReady]);
 
   useEffect(() => {
     if (!shareFeedback) {
@@ -289,7 +288,7 @@ export default function DashboardPage() {
 
   const applyFilters = () => {
     if (!isDateWindowValid({ startDate: draftFilters.startDate, endDate: draftFilters.endDate })) {
-      setError("A data inicial precisa ser menor ou igual à data final.");
+      setError(INVALID_WINDOW_MESSAGE);
       return;
     }
 
@@ -443,7 +442,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="filters-actions">
-          <button type="button" className="button button-primary" onClick={applyFilters} disabled={loading}>
+          <button type="button" className="button button-primary" onClick={applyFilters} disabled={isLoading}>
             Aplicar filtros
           </button>
           <button type="button" className="button" onClick={clearFilters}>
@@ -456,13 +455,13 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {error && <Notice kind="error">{error}</Notice>}
-      {loading && <Notice>Carregando indicadores financeiros...</Notice>}
-      {loading && <LoadingCards count={4} />}
+      {visibleError && <Notice kind="error">{visibleError}</Notice>}
+      {isLoading && <Notice>Carregando indicadores financeiros...</Notice>}
+      {isLoading && <LoadingCards count={4} />}
 
-      {!loading && overview && (
+      {!isLoading && overview && (
         <>
-          <section id="indicadores-dashboard" className="grid metrics-grid" aria-busy={loading}>
+          <section id="indicadores-dashboard" className="grid metrics-grid" aria-busy={isLoading}>
             <KpiCard
               label="Custo total"
               value={formatCurrency(overview.total_cost)}

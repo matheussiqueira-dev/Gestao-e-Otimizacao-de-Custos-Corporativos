@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const NAV_ITEMS = [
   { href: "/", label: "Início" },
@@ -14,10 +14,6 @@ const NAV_ITEMS = [
 export function TopNavigation() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
-
-  useEffect(() => {
-    setIsOpen(false);
-  }, [pathname]);
 
   return (
     <div className="topbar-menu">
@@ -39,6 +35,7 @@ export function TopNavigation() {
               href={item.href}
               className={`nav-chip${isActive ? " is-active" : ""}`}
               aria-current={isActive ? "page" : undefined}
+              onClick={() => setIsOpen(false)}
             >
               {item.label}
             </Link>
