@@ -192,8 +192,54 @@ def request_matrix(rng: random.Random) -> list[Request]:
         scenarios.append({"scenario_name": "Plano duplicado", **fixed_scenarios[0]})  # ties with "Plano 0"
         requests.append(_post("/simulations/compare", {"start_date": start, "end_date": end, "scenarios": scenarios}))
 
+    # Analytics panels honor dimension filters.
+    for scope in FILTERS[1:]:
+        requests.append(_get("/waste/ranking", end_date="2026-01-31", lookback_months=3, top_n=10, **scope))
+        requests.append(_get("/anomalies/detect", end_date="2026-01-31", lookback_months=12, threshold_z=1.5, top_n=20, **scope))
+        requests.append(
+            _get("/opportunities/quick-wins", end_date="2026-01-31", lookback_months=6, minimum_total=1000.0, top_n=20, **scope)
+        )
+
+    # Closing forecast: latest data, backtests and filtered scopes.
+    for as_of in (None, "2025-03-31", "2025-06-30", "2025-09-15", "2025-12-31", "2025-02-10", "2024-06-30"):
+        for scope in FILTERS:
+            requests.append(_get("/forecast/closing", as_of=as_of, **scope))
+
+    # Budget variance drivers.
+    for start, end in WINDOWS:
+        for centers in (None, [1], [3, 5], [999]):
+            requests.append(_get("/budgets/variance/drivers", start_date=start, end_date=end, cost_center_ids=centers))
+
+    # Goal seek: growth-only plans, water-filling, caps, protected categories, infeasible targets.
+    for start, end in WINDOWS:
+        for target in (50_000, 300_000, 1_500_000, 5_000_000, 99_000_000):
+            requests.append(_post("/simulations/goal-seek", {"start_date": start, "end_date": end, "target_savings": target}))
+    while sum(1 for r in requests if r["path"] == "/simulations/goal-seek") < 70:
+        start, end = rng.choice(WINDOWS[:5])
+        requests.append(
+            _post(
+                "/simulations/goal-seek",
+                {
+                    "start_date": start,
+                    "end_date": end,
+                    "target_savings": rng.choice([round(rng.uniform(1, 3_000_000), 2), rng.randint(1, 600) * 1000]),
+                    "max_cut_percent": rng.choice([1, 5, 12.5, 20, 33.3, 60]),
+                    "cost_center_ids": rng.choice([[], [1], [2, 4], [1, 3, 5]]),
+                    "protected_category_ids": rng.choice([[], [4], [5, 8], [4, 5, 6, 7, 8]]),
+                },
+            )
+        )
+
     # Error contracts: the engine must answer with the same status and error code.
     requests += [
+        _get("/forecast/closing", as_of="2025-02-30"),
+        _get("/budgets/variance/drivers", start_date="2025-06-01", end_date="2025-01-01"),
+        _get("/budgets/variance/drivers", start_date="2025-06-01"),
+        _post("/simulations/goal-seek", {"start_date": "2025-01-01", "end_date": "2025-06-30", "target_savings": 0}),
+        _post(
+            "/simulations/goal-seek", {"start_date": "2025-01-01", "end_date": "2025-06-30", "target_savings": 1000, "max_cut_percent": 75}
+        ),
+        _post("/simulations/goal-seek", {"start_date": "2025-07-01", "end_date": "2025-06-30", "target_savings": 1000}),
         _get("/costs/overview", start_date="2025-06-01", end_date="2025-01-01"),
         _get("/costs/overview", start_date="2025-06-01"),
         _get("/costs/overview", start_date="2025-13-01", end_date="2025-12-31"),

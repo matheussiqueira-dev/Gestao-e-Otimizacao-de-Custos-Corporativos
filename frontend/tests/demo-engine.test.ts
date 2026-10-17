@@ -35,7 +35,7 @@ const cases = (golden as { cases: GoldenCase[] }).cases;
 describe("demo engine parity with the FastAPI backend", () => {
   it("covers every allowlisted endpoint", () => {
     const paths = new Set(cases.map((item) => item.request.path));
-    expect(paths.size).toBe(12);
+    expect(paths.size).toBe(15);
   });
 
   it.each(cases.map((item) => [describeCase(item), item] as const))("%s", async (_name, goldenCase) => {

@@ -8,7 +8,8 @@ import type { AggregationDimension } from "@/lib/types";
 
 import { demoDataset } from "./dataset";
 import { isIsoDate, lookbackStart, todayIso } from "./dates";
-import { type CostFilters, type Cut, DemoEngine, type ScenarioCuts } from "./engine";
+import { type CostFilters, type Cut, DemoEngine, type DimensionScope, type ScenarioCuts } from "./engine";
+import { closingForecast, goalSeek, varianceDrivers } from "./intelligence";
 
 const engine = new DemoEngine(demoDataset);
 
@@ -147,6 +148,23 @@ function costFilters(start: string, end: string, centers: number[], projects: nu
     costCenterIds: normalizeIds(centers),
     projectIds: normalizeIds(projects),
     categoryIds: normalizeIds(categories)
+  };
+}
+
+function dimensionScope(query: QueryReader): DimensionScope {
+  return {
+    costCenterIds: query.integerList("cost_center_ids"),
+    projectIds: query.integerList("project_ids"),
+    categoryIds: query.integerList("category_ids")
+  };
+}
+
+/** build_dimension_scope: dedupe, sort and cap each id list. */
+function normalizeScope(scope: DimensionScope): DimensionScope {
+  return {
+    costCenterIds: normalizeIds(scope.costCenterIds),
+    projectIds: normalizeIds(scope.projectIds),
+    categoryIds: normalizeIds(scope.categoryIds)
   };
 }
 
@@ -320,6 +338,50 @@ function parseComparisonRequest(body: unknown) {
   return { startDate, endDate, scenarios };
 }
 
+function readIdList(value: unknown, loc: Array<string | number>, issues: BodyIssues): number[] {
+  if (value === undefined) {
+    return [];
+  }
+  if (!Array.isArray(value)) {
+    issues.push({ loc, msg: "Input should be a valid list", type: "list_type" });
+    return [];
+  }
+  if (value.length > 200) {
+    issues.push({ loc, msg: "List should have at most 200 items after validation", type: "too_long" });
+  }
+  return value.map((item, index) => readNumber(item, [...loc, index], issues, { integer: true }));
+}
+
+/** GoalSeekRequest: field constraints, then the start <= end model validator. */
+function parseGoalSeekRequest(body: unknown) {
+  const issues: BodyIssues = [];
+  if (!isRecord(body)) {
+    throw new ValidationFailure([{ loc: ["body"], msg: "Input should be a valid dictionary", type: "model_attributes_type" }]);
+  }
+  const startDate = readDate(body, "start_date", issues);
+  const endDate = readDate(body, "end_date", issues);
+  let targetSavings = 0;
+  if (body.target_savings === undefined) {
+    issues.push({ loc: ["body", "target_savings"], msg: "Field required", type: "missing" });
+  } else {
+    targetSavings = readNumber(body.target_savings, ["body", "target_savings"], issues, {});
+    if (!(targetSavings > 0)) {
+      issues.push({ loc: ["body", "target_savings"], msg: "Input should be greater than 0", type: "greater_than" });
+    }
+  }
+  const maxCutPercent =
+    body.max_cut_percent === undefined ? 20 : readNumber(body.max_cut_percent, ["body", "max_cut_percent"], issues, { min: 1, max: 60 });
+  const costCenterIds = readIdList(body.cost_center_ids, ["body", "cost_center_ids"], issues);
+  const protectedCategoryIds = readIdList(body.protected_category_ids, ["body", "protected_category_ids"], issues);
+  if (issues.length === 0 && startDate > endDate) {
+    issues.push({ loc: ["body"], msg: "Value error, start_date must be <= end_date", type: "value_error" });
+  }
+  if (issues.length > 0) {
+    throw new ValidationFailure(issues);
+  }
+  return { startDate, endDate, targetSavings, maxCutPercent, costCenterIds, protectedCategoryIds };
+}
+
 // --- Routing -------------------------------------------------------------------
 
 function handleGet(route: string, params: URLSearchParams): unknown {
@@ -353,16 +415,18 @@ function handleGet(route: string, params: URLSearchParams): unknown {
       const end = query.date("end_date", false) ?? todayIso();
       const lookback = query.number("lookback_months", 3, { min: 1, max: 12, integer: true });
       const topN = query.number("top_n", 10, { min: 1, max: 50, integer: true });
+      const scope = dimensionScope(query);
       query.assertValid();
-      return engine.wasteRanking(lookbackStart(end, lookback), end, topN);
+      return engine.wasteRanking(lookbackStart(end, lookback), end, topN, normalizeScope(scope));
     }
     case "anomalies/detect": {
       const end = query.date("end_date", false) ?? todayIso();
       const lookback = query.number("lookback_months", 12, { min: 3, max: 36, integer: true });
       const thresholdZ = query.number("threshold_z", 2, { min: 1, max: 6 });
       const topN = query.number("top_n", 20, { min: 1, max: 100, integer: true });
+      const scope = dimensionScope(query);
       query.assertValid();
-      return engine.detectAnomalies(lookbackStart(end, lookback), end, thresholdZ, topN);
+      return engine.detectAnomalies(lookbackStart(end, lookback), end, thresholdZ, topN, normalizeScope(scope));
     }
     case "opportunities/quick-wins": {
       const end = query.date("end_date", false) ?? todayIso();
@@ -370,8 +434,23 @@ function handleGet(route: string, params: URLSearchParams): unknown {
       const target = query.number("target_reduction_percent", 8, { min: 1, max: 30 });
       const minimum = query.number("minimum_total", 10000, { min: 1000 });
       const topN = query.number("top_n", 10, { min: 1, max: 50, integer: true });
+      const scope = dimensionScope(query);
       query.assertValid();
-      return engine.quickWins(lookbackStart(end, lookback), end, target, minimum, topN);
+      return engine.quickWins(lookbackStart(end, lookback), end, target, minimum, topN, normalizeScope(scope));
+    }
+    case "forecast/closing": {
+      const asOf = query.date("as_of", false);
+      const scope = dimensionScope(query);
+      query.assertValid();
+      return closingForecast(engine, asOf, normalizeScope(scope));
+    }
+    case "budgets/variance/drivers": {
+      const start = query.date("start_date", true);
+      const end = query.date("end_date", true);
+      const centers = query.integerList("cost_center_ids");
+      query.assertValid();
+      const filters = costFilters(start, end, centers, [], []);
+      return varianceDrivers(engine, start, end, filters.costCenterIds);
     }
     case "budgets/variance": {
       const start = query.date("start_date", true);
@@ -399,6 +478,8 @@ function handlePost(route: string, body: unknown): unknown {
       const { startDate, endDate, scenarios } = parseComparisonRequest(body);
       return engine.compare(startDate, endDate, scenarios);
     }
+    case "simulations/goal-seek":
+      return goalSeek(engine, parseGoalSeekRequest(body));
     default:
       throw new HttpFailure(404, "Not Found");
   }

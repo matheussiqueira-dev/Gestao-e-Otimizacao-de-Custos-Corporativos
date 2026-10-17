@@ -48,6 +48,11 @@ export type CostFilters = {
   categoryIds: number[];
 };
 
+/** Optional dimension filters (empty = all), like DimensionScope in the backend. */
+export type DimensionScope = { costCenterIds: number[]; projectIds: number[]; categoryIds: number[] };
+
+export const EMPTY_SCOPE: DimensionScope = { costCenterIds: [], projectIds: [], categoryIds: [] };
+
 export type Cut = { id: number; percentCut: number; absoluteCut: number };
 export type ScenarioCuts = { centerCuts: Cut[]; categoryCuts: Cut[] };
 
@@ -153,8 +158,15 @@ export class DemoEngine {
 
   // --- Repository queries ---------------------------------------------------
 
-  private inWindow(start: string, end: string): CostRow[] {
-    return this.rows.filter((row) => row.referenceDate >= start && row.referenceDate <= end);
+  private inWindow(start: string, end: string, scope: DimensionScope = EMPTY_SCOPE): CostRow[] {
+    return this.rows.filter(
+      (row) =>
+        row.referenceDate >= start &&
+        row.referenceDate <= end &&
+        (scope.costCenterIds.length === 0 || scope.costCenterIds.includes(row.costCenterId)) &&
+        (scope.projectIds.length === 0 || scope.projectIds.includes(row.projectId)) &&
+        (scope.categoryIds.length === 0 || scope.categoryIds.includes(row.categoryId))
+    );
   }
 
   private filtered(filters: CostFilters): CostRow[] {
@@ -187,8 +199,8 @@ export class DemoEngine {
   }
 
   /** Totals per (cost center, category), ordered by names. */
-  private bucketTotals(start: string, end: string) {
-    const groups = groupBy(this.inWindow(start, end), (row) => `${row.costCenter}\u0000${row.category}`);
+  private bucketTotals(start: string, end: string, scope: DimensionScope = EMPTY_SCOPE) {
+    const groups = groupBy(this.inWindow(start, end, scope), (row) => `${row.costCenter}\u0000${row.category}`);
     return [...groups.values()]
       .map((rows) => ({
         costCenter: rows[0].costCenter,
@@ -199,8 +211,8 @@ export class DemoEngine {
   }
 
   /** Totals per (month, cost center, category), ordered by month then names. */
-  private monthlyBucketTotals(start: string, end: string) {
-    const groups = groupBy(this.inWindow(start, end), (row) => `${row.month}\u0000${row.costCenter}\u0000${row.category}`);
+  private monthlyBucketTotals(start: string, end: string, scope: DimensionScope = EMPTY_SCOPE) {
+    const groups = groupBy(this.inWindow(start, end, scope), (row) => `${row.month}\u0000${row.costCenter}\u0000${row.category}`);
     return [...groups.values()]
       .map((rows) => ({
         month: rows[0].month,
@@ -237,15 +249,15 @@ export class DemoEngine {
 
   // --- AnalyticsService -----------------------------------------------------
 
-  wasteRanking(periodStart: string, periodEnd: string, topN: number): WasteRankingResponse {
+  wasteRanking(periodStart: string, periodEnd: string, topN: number, scope: DimensionScope = EMPTY_SCOPE): WasteRankingResponse {
     const days = Math.max(30, daysBetween(periodStart, periodEnd) + 1);
     const previousEnd = addDays(periodStart, -1);
     const previousStart = addDays(previousEnd, -(days - 1));
 
     const previous = new Map(
-      this.bucketTotals(previousStart, previousEnd).map((item) => [`${item.costCenter}\u0000${item.category}`, item.total])
+      this.bucketTotals(previousStart, previousEnd, scope).map((item) => [`${item.costCenter}\u0000${item.category}`, item.total])
     );
-    const ranking: WasteRankingItem[] = this.bucketTotals(periodStart, periodEnd).map((row) => {
+    const ranking: WasteRankingItem[] = this.bucketTotals(periodStart, periodEnd, scope).map((row) => {
       const previousTotal = previous.get(`${row.costCenter}\u0000${row.category}`) ?? 0;
       const estimatedWaste = Math.max(0, row.total - previousTotal);
       const variationPercent = previousTotal ? ((row.total - previousTotal) / previousTotal) * 100 : 100;
@@ -266,8 +278,15 @@ export class DemoEngine {
     };
   }
 
-  detectAnomalies(periodStart: string, periodEnd: string, thresholdZ: number, topN: number, historyWindow = 4): AnomalyDetectionResponse {
-    const grouped = groupBy(this.monthlyBucketTotals(periodStart, periodEnd), (item) => `${item.costCenter}\u0000${item.category}`);
+  detectAnomalies(
+    periodStart: string,
+    periodEnd: string,
+    thresholdZ: number,
+    topN: number,
+    scope: DimensionScope = EMPTY_SCOPE,
+    historyWindow = 4
+  ): AnomalyDetectionResponse {
+    const grouped = groupBy(this.monthlyBucketTotals(periodStart, periodEnd, scope), (item) => `${item.costCenter}\u0000${item.category}`);
     const anomalies: AnomalyItem[] = [];
 
     for (const series of grouped.values()) {
@@ -306,8 +325,15 @@ export class DemoEngine {
     };
   }
 
-  quickWins(periodStart: string, periodEnd: string, targetReductionPercent: number, minimumTotal: number, topN: number): QuickWinsResponse {
-    const monthly = this.monthlyBucketTotals(periodStart, periodEnd);
+  quickWins(
+    periodStart: string,
+    periodEnd: string,
+    targetReductionPercent: number,
+    minimumTotal: number,
+    topN: number,
+    scope: DimensionScope = EMPTY_SCOPE
+  ): QuickWinsResponse {
+    const monthly = this.monthlyBucketTotals(periodStart, periodEnd, scope);
     const grouped = groupBy(monthly, (item) => `${item.costCenter}\u0000${item.category}`);
     const portfolioTotal = pySum(monthly.map((item) => item.total));
     const opportunities: QuickWinOpportunity[] = [];
@@ -427,8 +453,8 @@ export class DemoEngine {
 
   // --- SimulationService ----------------------------------------------------
 
-  private simulationMatrix(start: string, end: string) {
-    const groups = groupBy(this.inWindow(start, end), (row) => `${row.costCenterId}:${row.categoryId}`);
+  private simulationMatrix(start: string, end: string, costCenterIds: number[] = []) {
+    const groups = groupBy(this.inWindow(start, end, { ...EMPTY_SCOPE, costCenterIds }), (row) => `${row.costCenterId}:${row.categoryId}`);
     return [...groups.values()]
       .map((rows) => ({
         costCenterId: rows[0].costCenterId,
@@ -543,4 +569,55 @@ export class DemoEngine {
       items: ranked
     };
   }
+
+  // --- Repository queries used by intelligence.ts ---------------------------
+
+  /** Actual totals per (month, cost center), ordered by month then center name. */
+  monthlyCenterTotals(start: string, end: string, scope: DimensionScope = EMPTY_SCOPE) {
+    const groups = groupBy(this.inWindow(start, end, scope), (row) => `${row.month}\u0000${row.costCenterId}`);
+    return [...groups.values()]
+      .map((rows) => ({
+        month: rows[0].month,
+        costCenterId: rows[0].costCenterId,
+        costCenter: rows[0].costCenter,
+        total: centsToAmount(rows.reduce((sum, row) => sum + row.cents, 0))
+      }))
+      .sort((a, b) => (a.month === b.month ? collator.compare(a.costCenter, b.costCenter) : a.month < b.month ? -1 : 1));
+  }
+
+  /** Actual totals per category, ordered by category name. */
+  categoryTotals(start: string, end: string, scope: DimensionScope = EMPTY_SCOPE) {
+    const groups = groupBy(this.inWindow(start, end, scope), (row) => String(row.categoryId));
+    return [...groups.values()]
+      .map((rows) => ({
+        categoryId: rows[0].categoryId,
+        category: rows[0].category,
+        total: centsToAmount(rows.reduce((sum, row) => sum + row.cents, 0))
+      }))
+      .sort((a, b) => collator.compare(a.category, b.category));
+  }
+
+  /** Planned amounts per (month, cost center), ordered by month then center id. */
+  monthlyCenterBudget(start: string, end: string, costCenterIds: number[]) {
+    const totals = new Map<string, { month: string; costCenterId: number; cents: number }>();
+    for (const [centerId, , month, planned] of this.dataset.budget_entries) {
+      if (centerId === null || month < start || month > end || (costCenterIds.length > 0 && !costCenterIds.includes(centerId))) {
+        continue;
+      }
+      const key = `${month}:${centerId}`;
+      const entry = totals.get(key) ?? { month, costCenterId: centerId, cents: 0 };
+      entry.cents += planned;
+      totals.set(key, entry);
+    }
+    return [...totals.values()]
+      .sort((a, b) => (a.month === b.month ? a.costCenterId - b.costCenterId : a.month < b.month ? -1 : 1))
+      .map((entry) => ({ month: entry.month, costCenterId: entry.costCenterId, planned: centsToAmount(entry.cents) }));
+  }
+
+  /** Simulation matrix (cost center x category totals) for goal seek. */
+  bucketMatrix(start: string, end: string, costCenterIds: number[]) {
+    return this.simulationMatrix(start, end, costCenterIds);
+  }
 }
+
+export { r2, sortDescending };

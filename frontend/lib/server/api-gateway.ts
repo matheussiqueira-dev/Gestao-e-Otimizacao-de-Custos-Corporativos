@@ -23,8 +23,11 @@ const ALLOWED_ROUTES: Readonly<Record<string, HttpMethod>> = {
   "anomalies/detect": "GET",
   "opportunities/quick-wins": "GET",
   "budgets/variance": "GET",
+  "budgets/variance/drivers": "GET",
+  "forecast/closing": "GET",
   "simulations/run": "POST",
-  "simulations/compare": "POST"
+  "simulations/compare": "POST",
+  "simulations/goal-seek": "POST"
 };
 
 const MAX_BODY_BYTES = 64 * 1024;
