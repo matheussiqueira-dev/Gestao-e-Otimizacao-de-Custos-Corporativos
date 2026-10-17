@@ -92,8 +92,9 @@ FROM months m
 CROSS JOIN cost_centers cc
 CROSS JOIN leaf_categories cat;
 
+-- Budgets cover the whole fiscal year 2026 (set annually), while actuals stop at the latest closed month.
 WITH months AS (
-    SELECT generate_series('2025-01-01'::date, '2026-01-01'::date, interval '1 month')::date AS month_ref
+    SELECT generate_series('2025-01-01'::date, '2026-12-01'::date, interval '1 month')::date AS month_ref
 )
 INSERT INTO budget_entries (cost_center_id, month_date, planned_amount)
 SELECT

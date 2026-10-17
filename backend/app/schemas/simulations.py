@@ -110,3 +110,54 @@ class SimulationComparisonResponse(BaseModel):
     period_end: date
     best_scenario: str | None = None
     items: list[SimulationComparisonItem]
+
+
+class GoalSeekRequest(BaseModel):
+    start_date: date
+    end_date: date
+    target_savings: float = Field(gt=0)
+    max_cut_percent: float = Field(default=20, ge=1, le=60)
+    cost_center_ids: list[int] = Field(default_factory=list, max_length=200)
+    protected_category_ids: list[int] = Field(default_factory=list, max_length=200)
+
+    @model_validator(mode="after")
+    def validate_request(self) -> "GoalSeekRequest":
+        if self.start_date > self.end_date:
+            raise ValueError("start_date must be <= end_date")
+        return self
+
+
+class GoalSeekItem(BaseModel):
+    cost_center_id: int
+    cost_center: str
+    category_id: int
+    category: str
+    baseline_amount: float
+    growth_vs_previous: float
+    growth_cut: float
+    proportional_cut: float
+    cut_amount: float
+    cut_percent: float
+
+
+class GoalSeekCenter(BaseModel):
+    cost_center_id: int
+    cost_center: str
+    baseline_amount: float
+    cut_amount: float
+    cut_percent: float
+
+
+class GoalSeekResponse(BaseModel):
+    period_start: date
+    period_end: date
+    target_savings: float
+    max_cut_percent: float
+    achievable: bool
+    achieved_savings: float
+    shortfall: float
+    max_achievable_savings: float
+    baseline_total: float
+    achieved_percent: float
+    items: list[GoalSeekItem]
+    by_center: list[GoalSeekCenter]

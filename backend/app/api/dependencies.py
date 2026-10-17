@@ -5,7 +5,7 @@ from fastapi import Depends, HTTPException, Request, status
 
 from app.core.config import get_settings
 from app.core.security import ApiKeyAuthorizer, ApiPrincipal
-from app.schemas.costs import CostFilters
+from app.schemas.costs import CostFilters, DimensionScope
 
 VALID_GROUPS: set[str] = {"month", "cost_center", "project", "category"}
 MAX_FILTER_IDS = 200
@@ -39,6 +39,18 @@ def build_cost_filters(
     return CostFilters(
         start_date=start_date,
         end_date=end_date,
+        cost_center_ids=_normalize_id_list(cost_center_ids),
+        project_ids=_normalize_id_list(project_ids),
+        category_ids=_normalize_id_list(category_ids),
+    )
+
+
+def build_dimension_scope(
+    cost_center_ids: list[int] | None,
+    project_ids: list[int] | None,
+    category_ids: list[int] | None,
+) -> DimensionScope:
+    return DimensionScope(
         cost_center_ids=_normalize_id_list(cost_center_ids),
         project_ids=_normalize_id_list(project_ids),
         category_ids=_normalize_id_list(category_ids),

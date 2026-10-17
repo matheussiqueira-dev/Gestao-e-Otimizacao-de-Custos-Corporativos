@@ -38,6 +38,18 @@ class DimensionItem(BaseModel):
     name: str
 
 
+class DimensionScope(BaseModel):
+    """Optional dimension filters shared by analytics, forecast and budget drivers (empty = all)."""
+
+    cost_center_ids: list[int] = Field(default_factory=list)
+    project_ids: list[int] = Field(default_factory=list)
+    category_ids: list[int] = Field(default_factory=list)
+
+    @property
+    def is_empty(self) -> bool:
+        return not (self.cost_center_ids or self.project_ids or self.category_ids)
+
+
 class CostFilters(BaseModel):
     start_date: date
     end_date: date
