@@ -1,7 +1,8 @@
 import json
 import logging
+from collections.abc import Callable
 from hashlib import sha256
-from typing import Any, Callable
+from typing import Any
 
 from app.core.config import get_settings
 

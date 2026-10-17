@@ -33,4 +33,3 @@ class AnomalyDetectionResponse(BaseModel):
     period_end: date
     threshold_z: float
     items: list[AnomalyItem]
-

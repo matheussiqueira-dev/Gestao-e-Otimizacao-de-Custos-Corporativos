@@ -43,6 +43,10 @@ jobs:
           cache-dependency-path: backend/requirements*.txt
       - name: Install dependencies
         run: pip install -r requirements-dev.txt -c requirements.lock
+      - name: Lint and format (Ruff)
+        run: |
+          ruff check .
+          ruff format --check .
       - name: Create migration test database
         run: PGPASSWORD=cost_pass psql -h localhost -U cost_user -d costintel -c "CREATE DATABASE costintel_test"
       - name: Tests (including model/migration drift)
@@ -100,3 +104,19 @@ jobs:
         run: docker compose config --quiet
       - name: Build images
         run: docker compose build backend frontend
+      - name: Scan images for HIGH/CRITICAL vulnerabilities (Trivy)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          scan-type: image
+          image-ref: gestao-e-otimizacao-de-custos-corporativos-backend
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Scan frontend image (Trivy)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          scan-type: image
+          image-ref: gestao-e-otimizacao-de-custos-corporativos-frontend
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

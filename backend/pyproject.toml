@@ -1,0 +1,24 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 140
+extend-exclude = ["migrations/script.py.mako"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, bugbear, pyupgrade, simplify, bandit (security), pytest style
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "S", "PT", "RUF"]
+ignore = [
+    "B008",   # FastAPI dependency injection uses calls in defaults (Depends/Query)
+    "RUF001", # Portuguese text legitimately uses ambiguous-looking characters
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]  # asserts and literal test keys are expected in tests
+"scripts/**" = ["S311"]                 # seeded pseudo-random data for golden files, not crypto
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "scripts"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

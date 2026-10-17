@@ -8,8 +8,8 @@ from app.api.dependencies import require_scope
 from app.core.cache import cache
 from app.db.session import get_db
 from app.repositories import CostRepository
-from app.schemas.common import ErrorResponse
 from app.schemas.analytics import AnomalyDetectionResponse, WasteRankingResponse
+from app.schemas.common import ErrorResponse
 from app.schemas.opportunities import QuickWinsResponse
 from app.services import AnalyticsService
 
@@ -40,6 +40,7 @@ def get_waste_ranking(
         period_end=period_end.isoformat(),
         top_n=top_n,
     )
+
     def loader() -> dict:
         service = AnalyticsService(CostRepository(db))
         response = service.waste_ranking(period_start=period_start, period_end=period_end, top_n=top_n)
@@ -67,6 +68,7 @@ def detect_anomalies(
         threshold_z=threshold_z,
         top_n=top_n,
     )
+
     def loader() -> dict:
         service = AnalyticsService(CostRepository(db))
         response = service.detect_anomalies(
@@ -101,6 +103,7 @@ def get_quick_wins(
         minimum_total=minimum_total,
         top_n=top_n,
     )
+
     def loader() -> dict:
         service = AnalyticsService(CostRepository(db))
         response = service.quick_wins(

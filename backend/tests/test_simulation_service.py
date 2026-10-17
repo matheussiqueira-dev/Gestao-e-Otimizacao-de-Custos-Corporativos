@@ -4,8 +4,8 @@ import pytest
 from pydantic import ValidationError
 
 from app.schemas.simulations import (
-    CutByCenter,
     CutByCategory,
+    CutByCenter,
     SimulationComparisonRequest,
     SimulationRequest,
     SimulationScenarioInput,
