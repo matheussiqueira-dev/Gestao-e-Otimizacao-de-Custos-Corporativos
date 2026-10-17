@@ -1,6 +1,7 @@
 import {
   getAnomalies,
   getBudgetVariance,
+  getClosingForecast,
   getCostOverview,
   getQuickWins,
   getWasteRanking,
@@ -10,6 +11,7 @@ import { getPreviousPeriodRange } from "@/lib/date";
 import type {
   AnomalyDetectionResponse,
   BudgetVarianceResponse,
+  ClosingForecastResponse,
   CostOverviewResponse,
   QuickWinsResponse,
   WasteRankingResponse
@@ -24,6 +26,7 @@ export type DashboardData = {
   budget: BudgetVarianceResponse;
   anomalies: AnomalyDetectionResponse;
   quickWins: QuickWinsResponse;
+  forecast: ClosingForecastResponse;
 };
 
 /** Analysis parameters of each dashboard panel. */
@@ -36,10 +39,13 @@ export const DASHBOARD_ANALYSIS = {
 
 export async function loadDashboardData(filters: DashboardFilters, options?: RequestOptions): Promise<DashboardData> {
   const previousWindow = getPreviousPeriodRange(filters);
-  const [overview, previousOverview, waste, budget, anomalies, quickWins] = await Promise.all([
+  // Every panel honors the dimension filters; the forecast always projects the latest year with data.
+  const { costCenterIds, projectIds, categoryIds } = toCostScope(filters);
+  const dimensions = { costCenterIds, projectIds, categoryIds };
+  const [overview, previousOverview, waste, budget, anomalies, quickWins, forecast] = await Promise.all([
     getCostOverview(toCostScope(filters), options),
     getCostOverview(toCostScope(filters, previousWindow), options),
-    getWasteRanking({ endDate: filters.endDate, ...DASHBOARD_ANALYSIS.waste }, options),
+    getWasteRanking({ endDate: filters.endDate, ...DASHBOARD_ANALYSIS.waste, ...dimensions }, options),
     getBudgetVariance(
       {
         startDate: filters.startDate,
@@ -49,8 +55,9 @@ export async function loadDashboardData(filters: DashboardFilters, options?: Req
       },
       options
     ),
-    getAnomalies({ endDate: filters.endDate, ...DASHBOARD_ANALYSIS.anomalies }, options),
-    getQuickWins({ endDate: filters.endDate, ...DASHBOARD_ANALYSIS.quickWins }, options)
+    getAnomalies({ endDate: filters.endDate, ...DASHBOARD_ANALYSIS.anomalies, ...dimensions }, options),
+    getQuickWins({ endDate: filters.endDate, ...DASHBOARD_ANALYSIS.quickWins, ...dimensions }, options),
+    getClosingForecast(dimensions, options)
   ]);
-  return { overview, previousOverview, waste, budget, anomalies, quickWins };
+  return { overview, previousOverview, waste, budget, anomalies, quickWins, forecast };
 }

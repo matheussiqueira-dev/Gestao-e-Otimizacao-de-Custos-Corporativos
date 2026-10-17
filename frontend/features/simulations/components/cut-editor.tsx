@@ -68,7 +68,7 @@ export function CutEditor<T extends CutFields>({ cuts, getId, getName, onChange,
                 type="number"
                 inputMode="decimal"
                 min={0}
-                step={500}
+                step="any"
                 value={cut.absolute_cut}
                 onChange={(event) => update(id, { absolute_cut: sanitizeAmount(event.target.value) })}
               />
