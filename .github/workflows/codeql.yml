@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       security-events: write
+      # The action reads its own workflow run to upload and report results.
+      actions: read
       contents: read
     strategy:
       fail-fast: false
