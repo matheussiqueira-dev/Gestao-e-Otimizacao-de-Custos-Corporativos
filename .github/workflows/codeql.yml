@@ -32,3 +32,14 @@ jobs:
       - uses: github/codeql-action/analyze@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
         with:
           category: /language:${{ matrix.language }}
+          # Uploading needs code scanning enabled in the repository settings. Once it is,
+          # set the repository variable CODE_SCANNING_ENABLED=true to publish alerts.
+          upload: ${{ vars.CODE_SCANNING_ENABLED == 'true' && 'always' || 'never' }}
+          output: sarif-results
+      - name: Keep the SARIF report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: codeql-${{ matrix.language }}
+          path: sarif-results
+          retention-days: 14

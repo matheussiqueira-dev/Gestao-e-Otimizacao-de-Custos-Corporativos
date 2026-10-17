@@ -349,7 +349,9 @@ npm run e2e           # Playwright no build de produção em modo demo: fluxos, 
   Playwright (desktop + mobile + acessibilidade).
 - **Docker**: validação do compose, build das imagens e Trivy (falha em HIGH/CRITICAL corrigíveis).
 - **Ruff** (lint e formatação, regras de segurança) no backend; **CodeQL** (Python e
-  TypeScript) em `.github/workflows/codeql.yml`; **Dependabot** semanal (npm, pip) e mensal
+  TypeScript) em `.github/workflows/codeql.yml` (o relatório SARIF fica como artifact; para publicar
+  alertas, habilite *Code scanning* nas configurações do repositório e crie a variável
+  `CODE_SCANNING_ENABLED=true`); **Dependabot** semanal (npm, pip) e mensal
   (Docker, Actions) em `.github/dependabot.yml`.
 
 ## Boas práticas adotadas
