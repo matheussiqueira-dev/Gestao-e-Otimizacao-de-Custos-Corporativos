@@ -6,12 +6,14 @@ from app.db.session import get_db
 from app.repositories import CostRepository
 from app.schemas.common import ErrorResponse
 from app.schemas.simulations import (
+    GoalSeekRequest,
+    GoalSeekResponse,
     SimulationComparisonRequest,
     SimulationComparisonResponse,
     SimulationRequest,
     SimulationResponse,
 )
-from app.services import SimulationService
+from app.services import GoalSeekService, SimulationService
 
 ERROR_RESPONSES = {
     401: {"model": ErrorResponse, "description": "Missing/invalid API key"},
@@ -41,3 +43,12 @@ def compare_simulations(
 ) -> SimulationComparisonResponse:
     service = SimulationService(CostRepository(db))
     return service.compare(payload)
+
+
+@router.post("/simulations/goal-seek", response_model=GoalSeekResponse, responses=ERROR_RESPONSES)
+def goal_seek(
+    payload: GoalSeekRequest,
+    db: Session = Depends(get_db),
+    _auth=Depends(require_scope("simulations:write")),
+) -> GoalSeekResponse:
+    return GoalSeekService(CostRepository(db)).plan(payload)

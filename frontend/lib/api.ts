@@ -1,9 +1,12 @@
 import {
   AnomalyDetectionResponse,
+  BudgetVarianceDriversResponse,
   BudgetVarianceResponse,
+  ClosingForecastResponse,
   CostDateRange,
   CostOverviewResponse,
   DimensionItem,
+  GoalSeekResponse,
   QuickWinsResponse,
   SimulationComparisonResponse,
   SimulationComparisonScenario,
@@ -145,11 +148,23 @@ export async function getCostOverview(params: CostScopeFilters, options?: Reques
   return fetchJSON<CostOverviewResponse>(path, {}, options);
 }
 
+/** Dimension filters shared by the analytics panels and the closing forecast. */
+export type DimensionFilters = {
+  costCenterIds?: number[];
+  projectIds?: number[];
+  categoryIds?: number[];
+};
+
+function dimensionQuery(filters: DimensionFilters = {}) {
+  return { cost_center_ids: filters.costCenterIds, project_ids: filters.projectIds, category_ids: filters.categoryIds };
+}
+
 export async function getWasteRanking(
-  params: { endDate?: string; lookbackMonths?: number; topN?: number },
+  params: { endDate?: string; lookbackMonths?: number; topN?: number } & DimensionFilters,
   options?: RequestOptions
 ) {
   const path = buildApiPath("/waste/ranking", {
+    ...dimensionQuery(params),
     end_date: params.endDate,
     lookback_months: params.lookbackMonths ?? 3,
     top_n: params.topN ?? 10
@@ -158,10 +173,11 @@ export async function getWasteRanking(
 }
 
 export async function getAnomalies(
-  params: { endDate?: string; lookbackMonths?: number; thresholdZ?: number; topN?: number },
+  params: { endDate?: string; lookbackMonths?: number; thresholdZ?: number; topN?: number } & DimensionFilters,
   options?: RequestOptions
 ) {
   const path = buildApiPath("/anomalies/detect", {
+    ...dimensionQuery(params),
     end_date: params.endDate,
     lookback_months: params.lookbackMonths ?? 12,
     threshold_z: params.thresholdZ ?? 2,
@@ -177,10 +193,11 @@ export async function getQuickWins(
     targetReductionPercent?: number;
     minimumTotal?: number;
     topN?: number;
-  },
+  } & DimensionFilters,
   options?: RequestOptions
 ) {
   const path = buildApiPath("/opportunities/quick-wins", {
+    ...dimensionQuery(params),
     end_date: params.endDate,
     lookback_months: params.lookbackMonths ?? 6,
     target_reduction_percent: params.targetReductionPercent ?? 8,
@@ -268,6 +285,51 @@ export async function compareSimulations(
         start_date: payload.startDate,
         end_date: payload.endDate,
         scenarios: payload.scenarios
+      })
+    },
+    options
+  );
+}
+
+export async function getClosingForecast(params: { asOf?: string } & DimensionFilters, options?: RequestOptions) {
+  const path = buildApiPath("/forecast/closing", { ...dimensionQuery(params), as_of: params.asOf });
+  return fetchJSON<ClosingForecastResponse>(path, {}, options);
+}
+
+export async function getBudgetVarianceDrivers(
+  params: { startDate: string; endDate: string; costCenterIds?: number[] },
+  options?: RequestOptions
+) {
+  const path = buildApiPath("/budgets/variance/drivers", {
+    start_date: params.startDate,
+    end_date: params.endDate,
+    cost_center_ids: params.costCenterIds
+  });
+  return fetchJSON<BudgetVarianceDriversResponse>(path, {}, options);
+}
+
+export async function runGoalSeek(
+  payload: {
+    startDate: string;
+    endDate: string;
+    targetSavings: number;
+    maxCutPercent: number;
+    costCenterIds?: number[];
+    protectedCategoryIds?: number[];
+  },
+  options?: RequestOptions
+) {
+  return fetchJSON<GoalSeekResponse>(
+    buildApiPath("/simulations/goal-seek"),
+    {
+      method: "POST",
+      body: JSON.stringify({
+        start_date: payload.startDate,
+        end_date: payload.endDate,
+        target_savings: payload.targetSavings,
+        max_cut_percent: payload.maxCutPercent,
+        cost_center_ids: payload.costCenterIds ?? [],
+        protected_category_ids: payload.protectedCategoryIds ?? []
       })
     },
     options

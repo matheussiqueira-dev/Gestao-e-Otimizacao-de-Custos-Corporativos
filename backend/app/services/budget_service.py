@@ -1,9 +1,16 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from app.repositories.cost_repository import CostRepository
-from app.schemas.budgets import BudgetVarianceItem, BudgetVarianceResponse
+from app.schemas.budgets import (
+    BudgetVarianceDriversResponse,
+    BudgetVarianceItem,
+    BudgetVarianceResponse,
+    CategoryVarianceDriver,
+    MonthlyVariance,
+)
+from app.schemas.costs import DimensionScope
 
 
 class BudgetService:
@@ -78,4 +85,81 @@ class BudgetService:
             total_actual=total_actual,
             total_variance=total_variance,
             items=items,
+        )
+
+    def variance_drivers(
+        self, period_start: date, period_end: date, cost_center_ids: list[int] | None = None
+    ) -> BudgetVarianceDriversResponse:
+        """Explains a budget variance by category and by month for one or more cost centers."""
+        scope = DimensionScope(cost_center_ids=cost_center_ids or [])
+        days = (period_end - period_start).days + 1
+        basis_end = period_start - timedelta(days=1)
+        basis_start = basis_end - timedelta(days=days - 1)
+
+        current = self.repository.get_category_totals(period_start, period_end, scope=scope)
+        previous = self.repository.get_category_totals(basis_start, basis_end, scope=scope)
+        actual_by_category = {row["category_id"]: row["total_amount"] for row in current}
+        previous_by_category = {row["category_id"]: row["total_amount"] for row in previous}
+        names = {row["category_id"]: row["category"] for row in [*previous, *current]}
+
+        planned_by_month: dict[date, float] = {}
+        for row in self.repository.get_monthly_center_budget(period_start, period_end, cost_center_ids or None):
+            planned_by_month[row["month"]] = planned_by_month.get(row["month"], 0.0) + row["planned_amount"]
+        actual_by_month: dict[date, float] = {}
+        center_names: dict[int, str] = {}
+        for row in self.repository.get_monthly_center_totals(period_start, period_end, scope=scope):
+            actual_by_month[row["month"]] = actual_by_month.get(row["month"], 0.0) + row["total_amount"]
+            center_names.setdefault(row["cost_center_id"], row["cost_center"])
+
+        planned = sum(planned_by_month.values())
+        # Sums and category order follow ids, so the demo engine can mirror them exactly.
+        actual = sum(actual_by_category[category_id] for category_id in sorted(actual_by_category))
+        variance = actual - planned
+        previous_total = sum(previous_by_category[category_id] for category_id in sorted(previous_by_category))
+        use_previous = previous_total > 0
+        basis = previous_by_category if use_previous else actual_by_category
+        basis_total = previous_total if use_previous else actual
+
+        drivers: list[CategoryVarianceDriver] = []
+        for category_id in sorted(names):
+            share = basis.get(category_id, 0.0) / basis_total if basis_total else 0.0
+            allocated = planned * share
+            category_actual = actual_by_category.get(category_id, 0.0)
+            category_variance = category_actual - allocated
+            drivers.append(
+                CategoryVarianceDriver(
+                    category_id=category_id,
+                    category=names[category_id],
+                    allocated_budget=round(allocated, 2),
+                    actual_amount=round(category_actual, 2),
+                    variance_amount=round(category_variance, 2),
+                    share_of_variance=round(category_variance / variance * 100, 2) if variance else 0.0,
+                )
+            )
+        drivers.sort(key=lambda item: abs(item.variance_amount), reverse=True)
+
+        by_month = [
+            MonthlyVariance(
+                month=month,
+                planned_amount=round(planned_by_month.get(month, 0.0), 2),
+                actual_amount=round(actual_by_month.get(month, 0.0), 2),
+                variance_amount=round(actual_by_month.get(month, 0.0) - planned_by_month.get(month, 0.0), 2),
+            )
+            for month in sorted({*planned_by_month, *actual_by_month})
+        ]
+
+        return BudgetVarianceDriversResponse(
+            period_start=period_start,
+            period_end=period_end,
+            cost_center_ids=sorted(cost_center_ids or center_names),
+            cost_centers=[center_names[center_id] for center_id in sorted(center_names)],
+            planned_amount=round(planned, 2),
+            actual_amount=round(actual, 2),
+            variance_amount=round(variance, 2),
+            variance_percent=round(variance / planned * 100, 2) if planned else None,
+            allocation_basis="previous_period" if use_previous else "current_mix",
+            basis_period_start=basis_start if use_previous else None,
+            basis_period_end=basis_end if use_previous else None,
+            by_category=drivers,
+            by_month=by_month,
         )

@@ -141,16 +141,38 @@ Base: `http://localhost:8000/api/v1`
 - `GET /anomalies/detect`
 - `GET /opportunities/quick-wins`
 
+Os três aceitam os filtros `cost_center_ids`, `project_ids` e `category_ids`.
+
+### Projeção
+
+- `GET /forecast/closing`: fechamento projetado do ano (realizado até `as_of` + Holt com
+  tendência amortecida por centro, somado bottom-up), faixa de 80% e comparação com o
+  orçamento anual. `as_of` anterior aos dados mais recentes faz backtest. Com filtro de
+  projeto/categoria, `budget_comparable=false` (o orçamento é por centro).
+
 ### Simulações
 
 - `POST /simulations/run`
 - `POST /simulations/compare`
+- `POST /simulations/goal-seek`: plano de cortes para uma meta de economia. Corta primeiro
+  o crescimento acima do período anterior e distribui o restante como percentual uniforme
+  (water-filling), com teto por centro × categoria e categorias protegidas; informa o
+  máximo atingível e o que falta quando a meta é inviável.
 
 ### Orçamento
 
 - `GET /budgets/variance`
+- `GET /budgets/variance/drivers`: explica o desvio por categoria (orçamento do centro
+  rateado pelo mix do período anterior; as categorias somam exatamente o desvio total) e
+  mês a mês. A interface gera uma narrativa determinística (regras fixas, rastreáveis aos
+  números, sem custo de IA) com principais contribuidores e mudanças de patamar.
 
 ## Features implementadas (impacto funcional)
+
+0. Inteligência de decisão (Fase 3):
+- Projeção de fechamento com backtest, explicação de desvios com narrativa e goal seek
+  ("quanto cortar e onde para caber no orçamento"), todos também no modo demo com
+  paridade bit a bit verificada por golden files.
 
 1. Comparação de cenários de simulação:
 - Seleção de múltiplos cenários e ranking automático do melhor plano.
@@ -248,7 +270,7 @@ npm run dev
 
 ```env
 APP_NAME=Cost Intelligence Platform
-APP_VERSION=2.0.0
+APP_VERSION=2.1.0
 API_V1_PREFIX=/api/v1
 DEBUG=true
 ENVIRONMENT=development
@@ -325,7 +347,12 @@ npm run e2e           # Playwright no build de produção em modo demo: fluxos, 
   comportamento da API mudou sem atualizar a demo) e `pip-audit`.
 - **Frontend**: lint, typecheck, Vitest com cobertura, `npm audit` de produção, build e
   Playwright (desktop + mobile + acessibilidade).
-- **Docker**: validação do compose e build das imagens.
+- **Docker**: validação do compose, build das imagens e Trivy (falha em HIGH/CRITICAL corrigíveis).
+- **Ruff** (lint e formatação, regras de segurança) no backend; **CodeQL** (Python e
+  TypeScript) em `.github/workflows/codeql.yml` (o relatório SARIF fica como artifact; para publicar
+  alertas, habilite *Code scanning* nas configurações do repositório e crie a variável
+  `CODE_SCANNING_ENABLED=true`); **Dependabot** semanal (npm, pip) e mensal
+  (Docker, Actions) em `.github/dependabot.yml`.
 
 ## Boas práticas adotadas
 

@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { fitDampedHolt, forecast } from "@/lib/server/demo/forecasting";
 import { fmean, fsum, pstdev, pyRound, pySum } from "@/lib/server/demo/pymath";
 
 import reference from "./golden/pymath.json";
@@ -42,6 +43,17 @@ describe("pymath matches CPython bit for bit", () => {
   it("round(x, ndigits) including exact binary ties", () => {
     for (const item of reference.rounds) {
       expect(bits(pyRound(fromHex(item.value), item.ndigits))).toBe(bits(fromHex(item.result)));
+    }
+  });
+
+  it("damped Holt: same parameters, sigma and forecasts as the backend", () => {
+    for (const item of reference.holt) {
+      const model = fitDampedHolt(item.values.map(fromHex));
+      expect([model.method, model.alpha, model.beta, model.phi]).toEqual([item.method, item.alpha, item.beta, item.phi]);
+      expect(bits(model.sigma)).toBe(bits(fromHex(item.sigma)));
+      [1, 2, 6, 11].forEach((horizon, index) => {
+        expect(forecast(model, horizon).map(bits)).toEqual(item.forecasts[index].map((value) => bits(fromHex(value))));
+      });
     }
   });
 });

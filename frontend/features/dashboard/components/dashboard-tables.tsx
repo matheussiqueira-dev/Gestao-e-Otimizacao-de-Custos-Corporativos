@@ -40,9 +40,20 @@ export function WasteTable({ waste }: { waste: WasteRankingResponse }) {
   );
 }
 
-export function BudgetVarianceTable({ budget }: { budget: BudgetVarianceResponse }) {
+type BudgetVarianceTableProps = {
+  budget: BudgetVarianceResponse;
+  /** Budgets exist per cost center only; project/category filters do not narrow this table. */
+  dimensionFiltered: boolean;
+  explainingCenterId: number | null;
+  onExplain: (costCenterId: number, costCenter: string) => void;
+};
+
+export function BudgetVarianceTable({ budget, dimensionFiltered, explainingCenterId, onExplain }: BudgetVarianceTableProps) {
   return (
     <Panel title="Orçado vs realizado" subtitle="Centros com maior desvio financeiro no período filtrado.">
+      {dimensionFiltered && (
+        <p className="method-note">O orçamento é definido por centro de custo: filtros de projeto e categoria não se aplicam a esta tabela.</p>
+      )}
       {budget.items.length > 0 ? (
         <div className="table-shell" role="region" aria-label="Tabela de variação orçamentária" tabIndex={0}>
           <table>
@@ -54,6 +65,9 @@ export function BudgetVarianceTable({ budget }: { budget: BudgetVarianceResponse
                 <th scope="col">Realizado</th>
                 <th scope="col">Variação</th>
                 <th scope="col">Status</th>
+                <th scope="col">
+                  <span className="sr-only">Ações</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -67,6 +81,17 @@ export function BudgetVarianceTable({ budget }: { budget: BudgetVarianceResponse
                     <span className={`badge ${item.status === "under_budget" ? "badge-positive" : "badge-danger"}`}>
                       {item.status === "under_budget" ? "Abaixo" : "Acima"} ({formatCompactPercent(item.variance_percent)})
                     </span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="button"
+                      aria-expanded={explainingCenterId === item.cost_center_id}
+                      aria-controls="explicacao-desvio"
+                      onClick={() => onExplain(item.cost_center_id, item.cost_center)}
+                    >
+                      Explicar desvio
+                    </button>
                   </td>
                 </tr>
               ))}

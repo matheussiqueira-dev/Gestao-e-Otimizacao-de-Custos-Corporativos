@@ -10,6 +10,8 @@ import random
 import statistics
 from pathlib import Path
 
+from app.services.forecasting import fit_damped_holt, forecast
+
 OUTPUT = Path(__file__).resolve().parents[2] / "frontend" / "tests" / "golden" / "pymath.json"
 
 
@@ -40,8 +42,34 @@ def main() -> None:
     round_inputs += [n + 0.5 for n in range(-20, 20)] + [0.005, 1.005, 2.675, 1e-9, -1e-9, 123456.785]
     rounds = [{"value": x.hex(), "ndigits": nd, "result": round(x, nd).hex()} for x in round_inputs for nd in (0, 1, 2)]
 
-    OUTPUT.write_text(json.dumps({"sums": sums, "stats": stats, "rounds": rounds}) + "\n", encoding="utf-8", newline="\n")
-    print(f"{len(sums)} sum vectors, {len(stats)} stats vectors, {len(rounds)} round cases -> {OUTPUT}")
+    holt = []
+    for _ in range(250):
+        size = rng.randint(0, 24)
+        shape = rng.choice(["trend", "noise", "spike", "decline"])
+        base, slope = rng.uniform(1e3, 1e6), rng.uniform(-0.05, 0.08)
+        noise = 0.25 if shape == "noise" else 0.04
+        series = [max(0.0, base * (1 + slope * t) * (1 + rng.gauss(0, noise))) for t in range(size)]
+        if shape == "spike" and series:
+            series[rng.randrange(len(series))] *= 3
+        if shape == "decline":
+            series = [value * (0.85**t) for t, value in enumerate(series)]
+        series = [round(value, 2) for value in series]
+        model = fit_damped_holt(series)
+        holt.append(
+            {
+                "values": [v.hex() for v in series],
+                "method": model.method,
+                "alpha": model.alpha,
+                "beta": model.beta,
+                "phi": model.phi,
+                "sigma": model.sigma.hex(),
+                "forecasts": [[component.hex() for component in forecast(model, h)] for h in (1, 2, 6, 11)],
+            }
+        )
+
+    payload = {"sums": sums, "stats": stats, "rounds": rounds, "holt": holt}
+    OUTPUT.write_text(json.dumps(payload) + "\n", encoding="utf-8", newline="\n")
+    print(f"{len(sums)} sum, {len(stats)} stats, {len(rounds)} round and {len(holt)} Holt cases -> {OUTPUT}")
 
 
 if __name__ == "__main__":

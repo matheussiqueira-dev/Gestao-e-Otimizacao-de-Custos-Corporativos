@@ -160,3 +160,121 @@ export type BudgetVarianceResponse = {
   total_variance: number;
   items: BudgetVarianceItem[];
 };
+
+export type ForecastModelInfo = {
+  method: "damped_holt" | "mean" | "empty";
+  alpha: number | null;
+  beta: number | null;
+  phi: number;
+  sigma: number;
+  history_months: number;
+};
+
+export type ForecastMonth = {
+  month: string;
+  actual: number | null;
+  forecast: number | null;
+  lower: number | null;
+  upper: number | null;
+  budget: number | null;
+};
+
+export type ProjectionStatus = "over_budget" | "on_track" | "under_budget" | "no_budget";
+
+export type CenterProjection = {
+  cost_center_id: number;
+  cost_center: string;
+  model: ForecastModelInfo;
+  actual_to_date: number;
+  projected_total: number;
+  budget_total: number | null;
+  projected_variance: number | null;
+  projected_variance_percent: number | null;
+  status: ProjectionStatus;
+};
+
+export type ClosingForecastResponse = {
+  year: number;
+  as_of_month: string | null;
+  budget_comparable: boolean;
+  method: "damped_holt_by_cost_center";
+  months: ForecastMonth[];
+  actual_to_date: number;
+  forecast_remaining: number;
+  projected_total: number;
+  projected_lower: number;
+  projected_upper: number;
+  budget_total: number | null;
+  budget_to_date: number | null;
+  projected_variance: number | null;
+  projected_variance_percent: number | null;
+  by_cost_center: CenterProjection[];
+};
+
+export type CategoryVarianceDriver = {
+  category_id: number;
+  category: string;
+  allocated_budget: number;
+  actual_amount: number;
+  variance_amount: number;
+  share_of_variance: number;
+};
+
+export type MonthlyVariance = {
+  month: string;
+  planned_amount: number;
+  actual_amount: number;
+  variance_amount: number;
+};
+
+export type BudgetVarianceDriversResponse = {
+  period_start: string;
+  period_end: string;
+  cost_center_ids: number[];
+  cost_centers: string[];
+  planned_amount: number;
+  actual_amount: number;
+  variance_amount: number;
+  variance_percent: number | null;
+  allocation_basis: "previous_period" | "current_mix";
+  basis_period_start: string | null;
+  basis_period_end: string | null;
+  by_category: CategoryVarianceDriver[];
+  by_month: MonthlyVariance[];
+};
+
+export type GoalSeekItem = {
+  cost_center_id: number;
+  cost_center: string;
+  category_id: number;
+  category: string;
+  baseline_amount: number;
+  growth_vs_previous: number;
+  growth_cut: number;
+  proportional_cut: number;
+  cut_amount: number;
+  cut_percent: number;
+};
+
+export type GoalSeekCenter = {
+  cost_center_id: number;
+  cost_center: string;
+  baseline_amount: number;
+  cut_amount: number;
+  cut_percent: number;
+};
+
+export type GoalSeekResponse = {
+  period_start: string;
+  period_end: string;
+  target_savings: number;
+  max_cut_percent: number;
+  achievable: boolean;
+  achieved_savings: number;
+  shortfall: number;
+  max_achievable_savings: number;
+  baseline_total: number;
+  achieved_percent: number;
+  items: GoalSeekItem[];
+  by_center: GoalSeekCenter[];
+};

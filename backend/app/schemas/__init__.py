@@ -17,8 +17,8 @@ from app.schemas.simulations import (
     SimulationComparisonRequest,
     SimulationComparisonResponse,
     SimulationRequest,
-    SimulationScenarioInput,
     SimulationResponse,
+    SimulationScenarioInput,
 )
 
 __all__ = [
@@ -41,8 +41,8 @@ __all__ = [
     "SimulationComparisonRequest",
     "SimulationComparisonResponse",
     "SimulationRequest",
-    "SimulationScenarioInput",
     "SimulationResponse",
+    "SimulationScenarioInput",
     "WasteRankingItem",
     "WasteRankingResponse",
 ]

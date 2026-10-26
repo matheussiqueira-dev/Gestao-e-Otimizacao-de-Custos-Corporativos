@@ -7,6 +7,7 @@ from typing import Any
 
 from app.repositories.cost_repository import CostRepository
 from app.schemas.analytics import AnomalyDetectionResponse, AnomalyItem, WasteRankingItem, WasteRankingResponse
+from app.schemas.costs import DimensionScope
 from app.schemas.opportunities import QuickWinOpportunity, QuickWinsResponse
 
 
@@ -20,13 +21,14 @@ class AnalyticsService:
         period_end: date,
         comparison_period_days: int | None = None,
         top_n: int = 10,
+        scope: DimensionScope | None = None,
     ) -> WasteRankingResponse:
         days = comparison_period_days or max(30, (period_end - period_start).days + 1)
         previous_end = period_start - timedelta(days=1)
         previous_start = previous_end - timedelta(days=days - 1)
 
-        current_data = self.repository.get_bucket_totals(period_start, period_end)
-        previous_data = self.repository.get_bucket_totals(previous_start, previous_end)
+        current_data = self.repository.get_bucket_totals(period_start, period_end, scope=scope)
+        previous_data = self.repository.get_bucket_totals(previous_start, previous_end, scope=scope)
         previous_map = {(item["cost_center"], item["category"]): item["total_amount"] for item in previous_data}
 
         ranking: list[WasteRankingItem] = []
@@ -57,8 +59,9 @@ class AnalyticsService:
         threshold_z: float = 2.0,
         history_window: int = 4,
         top_n: int = 20,
+        scope: DimensionScope | None = None,
     ) -> AnomalyDetectionResponse:
-        data = self.repository.get_monthly_bucket_totals(period_start, period_end)
+        data = self.repository.get_monthly_bucket_totals(period_start, period_end, scope=scope)
         grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
         for item in data:
             grouped[(item["cost_center"], item["category"])].append(item)
@@ -106,8 +109,9 @@ class AnalyticsService:
         target_reduction_percent: float = 8.0,
         minimum_total: float = 10000.0,
         top_n: int = 10,
+        scope: DimensionScope | None = None,
     ) -> QuickWinsResponse:
-        monthly_data = self.repository.get_monthly_bucket_totals(period_start, period_end)
+        monthly_data = self.repository.get_monthly_bucket_totals(period_start, period_end, scope=scope)
         grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
         for item in monthly_data:
             grouped[(item["cost_center"], item["category"])].append(item)

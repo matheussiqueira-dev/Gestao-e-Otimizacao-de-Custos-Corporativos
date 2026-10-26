@@ -9,7 +9,7 @@ from app.api.dependencies import build_cost_filters, require_scope
 from app.core.cache import cache
 from app.db.session import get_db
 from app.repositories import CostRepository
-from app.schemas.budgets import BudgetVarianceResponse
+from app.schemas.budgets import BudgetVarianceDriversResponse, BudgetVarianceResponse
 from app.schemas.common import ErrorResponse
 from app.services import BudgetService
 
@@ -62,5 +62,30 @@ def get_budget_variance(
             top_n=top_n,
         )
         return response.model_dump(mode="json")
+
+    return cache.get_or_set_json(key, loader)
+
+
+@router.get("/budgets/variance/drivers", response_model=BudgetVarianceDriversResponse, responses=ERROR_RESPONSES)
+def get_budget_variance_drivers(
+    start_date: date = Query(...),
+    end_date: date = Query(...),
+    cost_center_ids: list[int] | None = Query(default=None),
+    db: Session = Depends(get_db),
+    _auth=Depends(require_scope("budgets:read")),
+) -> BudgetVarianceDriversResponse | dict:
+    filters = build_cost_filters(
+        start_date=start_date, end_date=end_date, cost_center_ids=cost_center_ids, project_ids=None, category_ids=None
+    )
+    key = cache.build_key(
+        "budgets:drivers",
+        start_date=start_date.isoformat(),
+        end_date=end_date.isoformat(),
+        cost_center_ids=filters.cost_center_ids,
+    )
+
+    def loader() -> dict:
+        service = BudgetService(CostRepository(db))
+        return service.variance_drivers(start_date, end_date, filters.cost_center_ids).model_dump(mode="json")
 
     return cache.get_or_set_json(key, loader)

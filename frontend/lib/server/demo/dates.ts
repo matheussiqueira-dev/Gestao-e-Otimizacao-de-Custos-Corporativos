@@ -60,3 +60,25 @@ export function monthsBetween(start: string, end: string): number {
 export function todayIso(): string {
   return format(new Date());
 }
+
+/** First day of the month `months` after the month of `value` ("YYYY-MM-01"). */
+export function addMonths(value: string, months: number): string {
+  const [year, month] = value.split("-").map(Number);
+  const index = year * 12 + (month - 1) + months;
+  const targetYear = Math.floor(index / 12);
+  return `${String(targetYear).padStart(4, "0")}-${String(index - targetYear * 12 + 1).padStart(2, "0")}-01`;
+}
+
+/** Month starts from `start` to `end` inclusive (both "YYYY-MM-01"). */
+export function monthRange(start: string, end: string): string[] {
+  const months: string[] = [];
+  for (let current = start; current <= end; current = addMonths(current, 1)) {
+    months.push(current);
+  }
+  return months;
+}
+
+/** Last day of the month of `value`. */
+export function monthEnd(value: string): string {
+  return addDays(addMonths(monthStart(value), 1), -1);
+}

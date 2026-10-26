@@ -11,6 +11,7 @@ import type { SimulationComparisonResponse, SimulationResponse } from "@/lib/typ
 
 import { ComparisonPanel } from "./components/comparison-panel";
 import { CutEditor } from "./components/cut-editor";
+import { GoalSeekPanel } from "./components/goal-seek-panel";
 import { ScenarioLibraryPanel } from "./components/scenario-library-panel";
 import { SimulationResult } from "./components/simulation-result";
 import { buildSimulationCsv, downloadCsv } from "./csv";
@@ -30,6 +31,7 @@ const EMPTY_CUTS: ScenarioCuts = { centerCuts: [], categoryCuts: [] };
 
 const SECTION_LINKS = [
   { href: "#parametros-simulacao", label: "Parâmetros" },
+  { href: "#meta-simulacao", label: "Meta" },
   { href: "#cortes-simulacao", label: "Cortes" },
   { href: "#biblioteca-simulacao", label: "Biblioteca" },
   { href: "#comparacao-simulacao", label: "Comparação" },
@@ -181,10 +183,10 @@ export function SimulationsView() {
         description="Defina cortes percentuais e absolutos por centro/categoria, rode o cenário e transforme resultados em plano executável."
         actions={
           <>
-            <button type="button" className="button" onClick={() => applyTemplate("conservative")}>
+            <button type="button" className="button" onClick={() => applyTemplate("conservative")} disabled={dimensionsLoading}>
               Aplicar template conservador
             </button>
-            <button type="button" className="button button-secondary" onClick={() => applyTemplate("aggressive")}>
+            <button type="button" className="button button-secondary" onClick={() => applyTemplate("aggressive")} disabled={dimensionsLoading}>
               Aplicar template agressivo
             </button>
             <button type="button" className="button button-danger" onClick={clearScenario}>
@@ -306,6 +308,17 @@ export function SimulationsView() {
             {library.feedback}
           </p>
         </div>
+      </section>
+
+      <section id="meta-simulacao" className="grid">
+        <GoalSeekPanel
+          dateWindow={dateWindow}
+          categories={dimensions.categories}
+          onApply={(centerCuts) => {
+            setCuts({ centerCuts, categoryCuts: [] });
+            setScenarioName((current) => current || "Plano da meta de economia");
+          }}
+        />
       </section>
 
       <section id="cortes-simulacao" className="grid panels-grid">

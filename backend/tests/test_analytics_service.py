@@ -4,7 +4,7 @@ from app.services import AnalyticsService
 
 
 class FakeAnalyticsRepository:
-    def get_bucket_totals(self, start_date: date, end_date: date):
+    def get_bucket_totals(self, start_date: date, end_date: date, scope=None):
         if start_date.year == 2024:
             return [
                 {"cost_center": "Operacoes", "category": "Logistica", "total_amount": 8000.0},
@@ -15,7 +15,7 @@ class FakeAnalyticsRepository:
             {"cost_center": "Marketing", "category": "Midia", "total_amount": 4500.0},
         ]
 
-    def get_monthly_bucket_totals(self, _start_date: date, _end_date: date):
+    def get_monthly_bucket_totals(self, _start_date: date, _end_date: date, scope=None):
         return [
             {"month": date(2025, 1, 1), "cost_center": "Operacoes", "category": "Logistica", "total_amount": 7000.0},
             {"month": date(2025, 2, 1), "cost_center": "Operacoes", "category": "Logistica", "total_amount": 7600.0},

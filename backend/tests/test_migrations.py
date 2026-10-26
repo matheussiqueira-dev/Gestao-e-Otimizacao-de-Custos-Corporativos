@@ -22,7 +22,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.skipif(not TEST_DATABASE_URL, reason="TEST_DATABASE_URL not set")
 
 
-@pytest.fixture()
+@pytest.fixture
 def alembic_config() -> Config:
     config = Config(str(BACKEND_DIR / "alembic.ini"))
     config.set_main_option("script_location", str(BACKEND_DIR / "migrations"))
@@ -30,9 +30,10 @@ def alembic_config() -> Config:
     return config
 
 
-@pytest.fixture()
+@pytest.fixture
 def engine() -> Engine:
-    engine = create_engine(TEST_DATABASE_URL or "")
+    # Fail fast instead of hanging when the test database is unreachable.
+    engine = create_engine(TEST_DATABASE_URL or "", connect_args={"connect_timeout": 5})
     with engine.begin() as connection:
         connection.execute(text("DROP SCHEMA public CASCADE"))
         connection.execute(text("CREATE SCHEMA public"))

@@ -5,7 +5,7 @@ from sqlalchemy import Date, Select, func, select
 from sqlalchemy.orm import Session
 
 from app.models.entities import BudgetEntry, Category, CostCenter, CostEntry, Project
-from app.schemas.costs import CostFilters
+from app.schemas.costs import CostFilters, DimensionScope
 
 AggregationDimension = Literal["month", "cost_center", "project", "category"]
 
@@ -93,7 +93,7 @@ class CostRepository:
             for row in rows
         ]
 
-    def get_bucket_totals(self, start_date: date, end_date: date) -> list[dict[str, Any]]:
+    def get_bucket_totals(self, start_date: date, end_date: date, scope: DimensionScope | None = None) -> list[dict[str, Any]]:
         stmt = (
             select(
                 CostCenter.name.label("cost_center"),
@@ -108,7 +108,7 @@ class CostRepository:
             # Deterministic order: rankings sort by amount and keep this order on ties.
             .order_by(CostCenter.name, Category.name)
         )
-        rows = self.db.execute(stmt).all()
+        rows = self.db.execute(self._apply_scope(stmt, scope)).all()
         return [
             {
                 "cost_center": row.cost_center,
@@ -118,7 +118,7 @@ class CostRepository:
             for row in rows
         ]
 
-    def get_monthly_bucket_totals(self, start_date: date, end_date: date) -> list[dict[str, Any]]:
+    def get_monthly_bucket_totals(self, start_date: date, end_date: date, scope: DimensionScope | None = None) -> list[dict[str, Any]]:
         month_col = func.date_trunc("month", CostEntry.reference_date).cast(Date).label("month")
         stmt = (
             select(
@@ -134,7 +134,7 @@ class CostRepository:
             .group_by(month_col, CostCenter.name, Category.name)
             .order_by(month_col, CostCenter.name, Category.name)
         )
-        rows = self.db.execute(stmt).all()
+        rows = self.db.execute(self._apply_scope(stmt, scope)).all()
         return [
             {
                 "month": row.month,
@@ -143,6 +143,70 @@ class CostRepository:
                 "total_amount": float(row.total_amount or 0),
             }
             for row in rows
+        ]
+
+    def get_monthly_center_totals(self, start_date: date, end_date: date, scope: DimensionScope | None = None) -> list[dict[str, Any]]:
+        """Actual totals per (month, cost center), ordered by month then center name."""
+        month_col = func.date_trunc("month", CostEntry.reference_date).cast(Date).label("month")
+        stmt = (
+            select(
+                month_col,
+                CostCenter.id.label("cost_center_id"),
+                CostCenter.name.label("cost_center"),
+                func.coalesce(func.sum(CostEntry.amount), 0).label("total_amount"),
+            )
+            .select_from(CostEntry)
+            .join(CostCenter, CostCenter.id == CostEntry.cost_center_id)
+            .where(CostEntry.reference_date.between(start_date, end_date))
+            .group_by(month_col, CostCenter.id, CostCenter.name)
+            .order_by(month_col, CostCenter.name)
+        )
+        rows = self.db.execute(self._apply_scope(stmt, scope)).all()
+        return [
+            {
+                "month": row.month,
+                "cost_center_id": row.cost_center_id,
+                "cost_center": row.cost_center,
+                "total_amount": float(row.total_amount or 0),
+            }
+            for row in rows
+        ]
+
+    def get_category_totals(self, start_date: date, end_date: date, scope: DimensionScope | None = None) -> list[dict[str, Any]]:
+        """Actual totals per category, ordered by category name."""
+        stmt = (
+            select(
+                Category.id.label("category_id"),
+                Category.name.label("category"),
+                func.coalesce(func.sum(CostEntry.amount), 0).label("total_amount"),
+            )
+            .select_from(CostEntry)
+            .join(Category, Category.id == CostEntry.category_id)
+            .where(CostEntry.reference_date.between(start_date, end_date))
+            .group_by(Category.id, Category.name)
+            .order_by(Category.name)
+        )
+        rows = self.db.execute(self._apply_scope(stmt, scope)).all()
+        return [{"category_id": row.category_id, "category": row.category, "total_amount": float(row.total_amount or 0)} for row in rows]
+
+    def get_monthly_center_budget(self, start_date: date, end_date: date, cost_center_ids: list[int] | None = None) -> list[dict[str, Any]]:
+        """Planned amounts per (month, cost center); budgets are set per cost center only."""
+        stmt = (
+            select(
+                BudgetEntry.month_date.label("month"),
+                BudgetEntry.cost_center_id.label("cost_center_id"),
+                func.coalesce(func.sum(BudgetEntry.planned_amount), 0).label("planned_amount"),
+            )
+            .where(BudgetEntry.month_date.between(start_date, end_date))
+            .where(BudgetEntry.cost_center_id.is_not(None))
+            .group_by(BudgetEntry.month_date, BudgetEntry.cost_center_id)
+            .order_by(BudgetEntry.month_date, BudgetEntry.cost_center_id)
+        )
+        if cost_center_ids:
+            stmt = stmt.where(BudgetEntry.cost_center_id.in_(cost_center_ids))
+        rows = self.db.execute(stmt).all()
+        return [
+            {"month": row.month, "cost_center_id": row.cost_center_id, "planned_amount": float(row.planned_amount or 0)} for row in rows
         ]
 
     def get_budget_vs_actual_by_center(
@@ -198,6 +262,18 @@ class CostRepository:
             }
             for row in rows
         ]
+
+    @staticmethod
+    def _apply_scope(stmt: Select[Any], scope: DimensionScope | None) -> Select[Any]:
+        if scope is None:
+            return stmt
+        if scope.cost_center_ids:
+            stmt = stmt.where(CostEntry.cost_center_id.in_(scope.cost_center_ids))
+        if scope.project_ids:
+            stmt = stmt.where(CostEntry.project_id.in_(scope.project_ids))
+        if scope.category_ids:
+            stmt = stmt.where(CostEntry.category_id.in_(scope.category_ids))
+        return stmt
 
     @staticmethod
     def _apply_filters(stmt: Select[Any], filters: CostFilters) -> Select[Any]:

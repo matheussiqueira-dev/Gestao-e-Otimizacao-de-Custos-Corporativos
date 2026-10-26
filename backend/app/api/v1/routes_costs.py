@@ -8,8 +8,8 @@ from app.api.dependencies import build_cost_filters, require_scope, validate_gro
 from app.core.cache import cache
 from app.db.session import get_db
 from app.repositories import AggregationDimension, CostRepository
-from app.schemas.costs import CostAggregateResponse, CostDateRange, CostOverviewResponse, DimensionItem
 from app.schemas.common import ErrorResponse
+from app.schemas.costs import CostAggregateResponse, CostDateRange, CostOverviewResponse, DimensionItem
 from app.services import CostService
 
 ERROR_RESPONSES = {
@@ -45,6 +45,7 @@ def get_aggregated_costs(
         project_ids=filters.project_ids,
         category_ids=filters.category_ids,
     )
+
     def loader() -> dict:
         valid_group_by = cast(list[AggregationDimension], group_by)
         service = CostService(CostRepository(db))
@@ -73,6 +74,7 @@ def get_cost_overview(
         project_ids=filters.project_ids,
         category_ids=filters.category_ids,
     )
+
     def loader() -> dict:
         service = CostService(CostRepository(db))
         response = service.cost_overview(filters)

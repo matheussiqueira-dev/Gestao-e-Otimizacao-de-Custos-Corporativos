@@ -16,6 +16,8 @@ for (const { path, heading } of PAGES) {
 
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     await expect(page.getByRole("complementary", { name: "Aviso de modo demonstração" })).toBeVisible();
+    // Measure after data-driven sections (tables, charts) have rendered.
+    await page.waitForLoadState("networkidle");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);

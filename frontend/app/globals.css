@@ -523,6 +523,8 @@ textarea:focus-visible,
   padding: 1rem;
   display: grid;
   gap: 0.8rem;
+  /* Side-by-side panels stretch to the row height; keep content at the top. */
+  align-content: start;
 }
 
 .panel-head {
@@ -574,6 +576,95 @@ textarea:focus-visible,
 .field label {
   color: var(--text-muted);
   font-size: 0.79rem;
+}
+
+.field-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.narrative {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.45rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.contribution-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.contribution-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) 2fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.86rem;
+}
+
+.contribution-bar {
+  height: 0.55rem;
+  border-radius: 999px;
+  background: rgba(13, 36, 59, 0.08);
+  overflow: hidden;
+}
+
+.contribution-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-danger);
+}
+
+.contribution-bar.is-favorable > span {
+  background: var(--accent-success);
+}
+
+.method-note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.button-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent-primary);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.checkbox-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.checkbox-grid legend {
+  color: var(--text-muted);
+  font-size: 0.79rem;
+  margin-bottom: 0.35rem;
+}
+
+@media (max-width: 720px) {
+  .contribution-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .contribution-row .contribution-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
 
 .field input,
@@ -725,6 +816,9 @@ textarea:focus-visible,
 }
 
 .table-shell {
+  /* Positioned so absolutely positioned descendants (e.g. .sr-only text) stay
+     inside the scroll container instead of widening the page on mobile. */
+  position: relative;
   overflow-x: auto;
   border-radius: 12px;
 }

@@ -17,14 +17,14 @@ test("applies filters through the URL and restores them on reload", async ({ pag
   await page.goto("/dashboard");
   await expect(kpi(page, "Custo total")).toHaveText("R$ 14.809.110,47");
 
-  await page.getByLabel("Centro de custo").selectOption({ label: "Operacoes" });
+  await page.getByLabel("Centro de custo", { exact: true }).selectOption({ label: "Operacoes" });
   await page.getByRole("button", { name: "Aplicar filtros" }).click();
 
   await expect(page).toHaveURL(/center=1/);
   await expect(kpi(page, "Custo total")).toHaveText("R$ 4.665.641,27");
 
   await page.reload();
-  await expect(page.getByLabel("Centro de custo")).toHaveValue("1");
+  await expect(page.getByLabel("Centro de custo", { exact: true })).toHaveValue("1");
   await expect(kpi(page, "Custo total")).toHaveText("R$ 4.665.641,27");
 
   await page.getByRole("button", { name: "Limpar" }).click();
