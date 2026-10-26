@@ -105,7 +105,7 @@ jobs:
       - name: Build images
         run: docker compose build backend frontend
       - name: Scan images for HIGH/CRITICAL vulnerabilities (Trivy)
-        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: gestao-e-otimizacao-de-custos-corporativos-backend
@@ -113,7 +113,7 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
       - name: Scan frontend image (Trivy)
-        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: gestao-e-otimizacao-de-custos-corporativos-frontend
