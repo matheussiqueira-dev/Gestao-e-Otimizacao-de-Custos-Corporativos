@@ -4,7 +4,10 @@ from contextvars import ContextVar
 from uuid import uuid4
 
 from fastapi import Request
+from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
+
+from app.schemas.common import ErrorResponse
 
 request_id_ctx: ContextVar[str] = ContextVar("request_id", default="-")
 
@@ -41,9 +44,18 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         try:
             response = await call_next(request)
         except Exception:
-            logging.getLogger("app.request").exception("Unhandled error processing request")
-            request_id_ctx.reset(token)
-            raise
+            # Answer here rather than letting the error reach Starlette's
+            # ServerErrorMiddleware: that one sits outside CORSMiddleware, so its
+            # 500 would lack CORS headers and the browser would hide the real error.
+            logging.getLogger("app.error").exception("Unhandled error processing %s %s", request.method, request.url.path)
+            response = JSONResponse(
+                status_code=500,
+                content=ErrorResponse(
+                    detail="Internal server error",
+                    request_id=request_id,
+                    code="internal_error",
+                ).model_dump(mode="json"),
+            )
 
         elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
         response.headers["X-Request-ID"] = request_id

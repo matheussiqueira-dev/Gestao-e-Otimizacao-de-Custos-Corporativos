@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Space_Grotesk, Source_Serif_4 } from "next/font/google";
 
+import { DemoBanner } from "@/components/demo-banner";
 import { TopNavigation } from "@/components/top-navigation";
 
 import "./globals.css";
@@ -18,7 +19,7 @@ const serif = Source_Serif_4({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://cost-intelligence.local"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: {
     default: "Cost Intelligence Platform",
     template: "%s | Cost Intelligence Platform"
@@ -28,9 +29,6 @@ export const metadata: Metadata = {
   robots: {
     index: true,
     follow: true
-  },
-  alternates: {
-    canonical: "/"
   },
   openGraph: {
     title: "Cost Intelligence Platform",
@@ -61,6 +59,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </div>
           <TopNavigation />
         </header>
+        <DemoBanner />
         <main id="main-content" className="main-container">
           {children}
         </main>

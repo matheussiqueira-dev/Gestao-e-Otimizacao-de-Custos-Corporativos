@@ -1,0 +1,59 @@
+/**
+ * Single entry point of the backend-for-frontend: the browser only calls
+ * same-origin /api/v1/*, and this gateway applies the route allowlist and
+ * request limits before answering from the configured data source.
+ */
+
+import { proxyToBackend } from "./backend-proxy";
+import { resolveDataSource } from "./data-source";
+import { handleDemoRequest } from "./demo/handler";
+import { errorResponse } from "./http";
+
+type HttpMethod = "GET" | "POST";
+
+/** Only the endpoints the UI uses are reachable. */
+const ALLOWED_ROUTES: Readonly<Record<string, HttpMethod>> = {
+  "costs/aggregate": "GET",
+  "costs/overview": "GET",
+  "costs/date-range": "GET",
+  "dimensions/cost-centers": "GET",
+  "dimensions/projects": "GET",
+  "dimensions/categories": "GET",
+  "waste/ranking": "GET",
+  "anomalies/detect": "GET",
+  "opportunities/quick-wins": "GET",
+  "budgets/variance": "GET",
+  "simulations/run": "POST",
+  "simulations/compare": "POST"
+};
+
+const MAX_BODY_BYTES = 64 * 1024;
+
+export function resolveAllowedMethod(pathSegments: string[]): HttpMethod | null {
+  return ALLOWED_ROUTES[pathSegments.join("/")] ?? null;
+}
+
+export async function handleApiRequest(request: Request, pathSegments: string[]): Promise<Response> {
+  const route = pathSegments.join("/");
+  const allowedMethod = resolveAllowedMethod(pathSegments);
+  if (!allowedMethod) {
+    return errorResponse(404, "Recurso não encontrado.", "not_found");
+  }
+  if (request.method !== allowedMethod) {
+    return errorResponse(405, "Método não permitido.", "method_not_allowed", { Allow: allowedMethod });
+  }
+
+  let body: string | undefined;
+  if (allowedMethod === "POST") {
+    body = await request.text();
+    if (new TextEncoder().encode(body).byteLength > MAX_BODY_BYTES) {
+      return errorResponse(413, "Payload muito grande.", "payload_too_large");
+    }
+  }
+
+  const params = new URL(request.url).searchParams;
+  if (resolveDataSource() === "demo") {
+    return handleDemoRequest(allowedMethod, route, params, body);
+  }
+  return proxyToBackend({ route, method: allowedMethod, params, body, requestId: request.headers.get("x-request-id") });
+}

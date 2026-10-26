@@ -1,6 +1,9 @@
 import logging
+from collections.abc import Sequence
+from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -25,14 +28,30 @@ configure_middleware(app, settings)
 app.include_router(api_router, prefix=settings.api_v1_prefix)
 
 
+def _serialize_validation_errors(errors: Sequence[Any]) -> list[Any]:
+    """Make validation errors JSON-safe.
+
+    Errors raised by model validators carry the original exception in ``ctx``
+    (e.g. ``{"error": ValueError(...)}``), which cannot be serialized as-is.
+    """
+    serialized: list[Any] = []
+    for error in errors:
+        item = dict(error)
+        if isinstance(item.get("ctx"), dict):
+            item["ctx"] = {key: str(value) if isinstance(value, Exception) else value for key, value in item["ctx"].items()}
+        serialized.append(item)
+    return jsonable_encoder(serialized)
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     logger = logging.getLogger("app.validation")
     logger.warning("Validation error on %s: %s", request.url.path, exc.errors())
     request_id = getattr(request.state, "request_id", request_id_ctx.get("-"))
+    detail = _serialize_validation_errors(exc.errors())
     return JSONResponse(
         status_code=422,
-        content=ErrorResponse(detail=exc.errors(), request_id=request_id, code="validation_error").model_dump(mode="json"),
+        content=ErrorResponse(detail=detail, request_id=request_id, code="validation_error").model_dump(mode="json"),
     )
 
 

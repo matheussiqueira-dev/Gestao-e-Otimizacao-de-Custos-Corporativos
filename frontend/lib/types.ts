@@ -9,12 +9,21 @@ export type DimensionItem = {
   name: string;
 };
 
+/** Dimensions not in the grouping come back as null. */
 export type CostAggregateItem = {
-  month?: string;
-  cost_center?: string;
-  project?: string;
-  category?: string;
+  month: string | null;
+  cost_center: string | null;
+  project: string | null;
+  category: string | null;
   total_amount: number;
+};
+
+export type AggregationDimension = "month" | "cost_center" | "project" | "category";
+
+export type CostAggregateResponse = {
+  group_by: AggregationDimension[];
+  total_amount: number;
+  items: CostAggregateItem[];
 };
 
 export type CostOverviewResponse = {

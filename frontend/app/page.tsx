@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { HeroSection, Panel, Pill } from "@/components/ui";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" }
+};
 
 export default function HomePage() {
   return (

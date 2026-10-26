@@ -17,7 +17,17 @@ class RedisCache:
         self._logger = logging.getLogger("app.cache")
         self._enabled = settings.cache_enabled and redis is not None
         self._default_ttl = settings.cache_ttl_seconds
-        self._client = redis.Redis.from_url(settings.redis_url, decode_responses=True) if self._enabled else None
+        # Short timeouts: an unreachable Redis must degrade to a cache miss, not hang requests.
+        self._client = (
+            redis.Redis.from_url(
+                settings.redis_url,
+                decode_responses=True,
+                socket_connect_timeout=settings.cache_socket_timeout_seconds,
+                socket_timeout=settings.cache_socket_timeout_seconds,
+            )
+            if self._enabled
+            else None
+        )
 
     @property
     def enabled(self) -> bool:
@@ -59,7 +69,8 @@ class RedisCache:
     def build_key(prefix: str, **kwargs: Any) -> str:
         stable_payload = json.dumps(kwargs, sort_keys=True, default=str)
         digest = sha256(stable_payload.encode("utf-8")).hexdigest()
-        return f"{prefix}:{digest}"
+        # Namespaced by app version: a release never serves payloads cached by the previous one.
+        return f"v{get_settings().app_version}:{prefix}:{digest}"
 
 
 cache = RedisCache()
