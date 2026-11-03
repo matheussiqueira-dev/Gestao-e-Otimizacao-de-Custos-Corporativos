@@ -24,9 +24,9 @@
 | Cobertura | idem | backend 83,16% (mínimo de 80% agora exigido; `services/` 95%); frontend 76,38% de linhas | 2026-11-03 |
 | Build | `npm run build` | PASS sem acesso ao Google Fonts e sem mock (fontes locais) | 2026-11-03 |
 | Vulnerabilidades (audit) | `npm audit` / `pip-audit -r requirements.txt` | frontend prod 0; com dev 15 moderate (`minimatch` via ESLint, GHSA-g3hv-75wg-m249, correção só em major); backend 0 | 2026-11-03 |
-| CI no GitHub | API do GitHub (`CI`, `CodeQL`) | `success` em `9d4ed01`; CodeQL agendado `success` em 2026-11-02 | 2026-11-03 |
+| CI no GitHub | API do GitHub (`CI`, `CodeQL`) | `success` em `33cf992` (CI completo, inclusive e2e e imagens Docker) e CodeQL `success` | 2026-11-03 |
 
-Observações: os 4 casos e2e que falham localmente são do projeto `mobile` com o Chrome do sistema: um único `404` no console em cada página; o navegador local pede `/favicon.ico`, e o projeto não tem ícone (B15). Desktop passa por completo. O CI, com o Chromium do Playwright, é a fonte de verdade. O plano ficou desatualizado por 11 dias: `4eaef32` e `eb63817` (2026-10-26) fecharam a maior parte do backlog fora deste ciclo; os itens abaixo foram reconciliados com o código em 2026-11-03. `cost_repository.py` ainda converte `Numeric(14,2)` em `float` (10 chamadas). `metadataBase` agora vem de `NEXT_PUBLIC_SITE_URL`. Sem `LICENSE`. Banco, Redis e Superset não foram iniciados nesta auditoria; o caminho `api`, as migrações e as imagens Docker dependem do CI.
+Observações: os 4 casos e2e que falham localmente são do projeto `mobile` com o Chrome do sistema: um único `404` no console em cada página; o navegador local pede `/favicon.ico`, e o projeto não tem ícone (B15). Desktop passa por completo. No CI, com o Chromium do Playwright, os 27 casos passaram em `33cf992`. O plano ficou desatualizado por 11 dias: `4eaef32` e `eb63817` (2026-10-26) fecharam a maior parte do backlog fora deste ciclo; os itens abaixo foram reconciliados com o código em 2026-11-03. `cost_repository.py` ainda converte `Numeric(14,2)` em `float` (10 chamadas). `metadataBase` agora vem de `NEXT_PUBLIC_SITE_URL`. Sem `LICENSE`. Banco, Redis e Superset não foram iniciados nesta auditoria; o caminho `api`, as migrações e as imagens Docker dependem do CI.
 
 ## 3. Histórico e trajetória
 
@@ -44,7 +44,7 @@ Cada objetivo tem métrica, baseline e meta. Atingida a meta, o objetivo sai do 
 
 | # | Eixo | Objetivo | Métrica | Baseline | Meta | Prioridade | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| O1 | Funcionamento | Checks executados no CI e build sem dependência de rede de fontes | jobs verdes; build sem acesso ao Google Fonts | sem CI; build depende de `fonts.googleapis.com` | jobs `api` e `web` verdes; fontes locais (`next/font/local`) | P0 | monitorado (meta atingida em 2026-11-03, `82b543f`; confirmação no CI do push) |
+| O1 | Funcionamento | Checks executados no CI e build sem dependência de rede de fontes | jobs verdes; build sem acesso ao Google Fonts | sem CI; build depende de `fonts.googleapis.com` | jobs `api` e `web` verdes; fontes locais (`next/font/local`) | P0 | monitorado (meta atingida em 2026-11-03, `82b543f`; CI `success` em `33cf992`) |
 | O2 | Cobertura de testes | Medir e ampliar cobertura | cobertura de linhas do backend; nº de testes do frontend | não medida; 0 | ≥ 80% em `services/`; ≥ 10 testes de frontend (formatação, cliente HTTP, cenários) | P1 | monitorado (meta atingida: 95% em `services/`, 471 testes) |
 | O3 | Segurança | Fechar vulnerabilidades e remover chave do navegador | critical+high (prod); ocorrências de `X-API-Key` em `.next/static` | frontend 4, `starlette` 7 avisos; 2 chunks | 0 critical/high no backend; frontend sem critical; 0 ocorrências | P0 | monitorado (meta atingida em `4eaef32`: 0 high/critical, 0 ocorrências) |
 | O4 | Performance | Manter o peso das páginas analíticas | First Load JS de `/dashboard` | 160 kB | ≤ 160 kB após as mudanças | P2 | monitorado |
