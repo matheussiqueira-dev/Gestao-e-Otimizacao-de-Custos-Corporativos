@@ -1,4 +1,5 @@
 import { EmptyState, Panel } from "@/components/ui";
+import { buildBudgetVarianceCsv, downloadCsv } from "@/features/simulations/csv";
 import { formatCompactPercent, formatCurrency, formatMonthLabel } from "@/lib/format";
 import type { AnomalyDetectionResponse, BudgetVarianceResponse, QuickWinsResponse, WasteRankingResponse } from "@/lib/types";
 
@@ -50,7 +51,21 @@ type BudgetVarianceTableProps = {
 
 export function BudgetVarianceTable({ budget, dimensionFiltered, explainingCenterId, onExplain }: BudgetVarianceTableProps) {
   return (
-    <Panel title="Orçado vs realizado" subtitle="Centros com maior desvio financeiro no período filtrado.">
+    <Panel
+      title="Orçado vs realizado"
+      subtitle="Centros com maior desvio financeiro no período filtrado."
+      actions={
+        budget.items.length > 0 && (
+          <button
+            className="button"
+            type="button"
+            onClick={() => downloadCsv(`variacao-orcamentaria-${budget.period_start}-${budget.period_end}.csv`, buildBudgetVarianceCsv(budget))}
+          >
+            Exportar CSV
+          </button>
+        )
+      }
+    >
       {dimensionFiltered && (
         <p className="method-note">O orçamento é definido por centro de custo: filtros de projeto e categoria não se aplicam a esta tabela.</p>
       )}

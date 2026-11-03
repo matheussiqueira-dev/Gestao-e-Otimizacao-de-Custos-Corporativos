@@ -1,4 +1,4 @@
-import type { SimulationResponse } from "@/lib/types";
+import type { BudgetVarianceResponse, SimulationResponse } from "@/lib/types";
 
 // Spreadsheet apps execute cells starting with these characters as formulas.
 const FORMULA_TRIGGERS = /^[=+\-@\t\r]/;
@@ -19,6 +19,20 @@ export function buildSimulationCsv(result: SimulationResponse): string {
     ...result.category_impact_ranking.map((item) => ["Categoria", item.entity_name, item.baseline_amount, item.projected_amount, item.estimated_savings, item.impact_percent])
   ];
   return [header, ...rows].map((row) => row.map(escapeCsvCell).join(";")).join("\n");
+}
+
+export function buildBudgetVarianceCsv(budget: BudgetVarianceResponse): string {
+  const header = ["Centro", "Orçado", "Realizado", "Desvio", "Desvio%", "Status"];
+  const rows = budget.items.map((item) => [
+    item.cost_center,
+    item.planned_amount,
+    item.actual_amount,
+    item.variance_amount,
+    item.variance_percent,
+    item.status
+  ]);
+  const totals = ["Total", budget.total_planned, budget.total_actual, budget.total_variance, "", ""];
+  return [header, ...rows, totals].map((row) => row.map(escapeCsvCell).join(";")).join("\n");
 }
 
 export function downloadCsv(filename: string, csv: string) {

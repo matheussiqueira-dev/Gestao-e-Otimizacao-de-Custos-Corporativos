@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildSimulationCsv, escapeCsvCell } from "@/features/simulations/csv";
+import { buildBudgetVarianceCsv, buildSimulationCsv, escapeCsvCell } from "@/features/simulations/csv";
 import {
   buildComparisonScenarios,
   buildTemplateCuts,
@@ -93,5 +93,35 @@ describe("CSV export", () => {
     expect(lines).toHaveLength(3);
     expect(lines[1]).toBe('"Centro";"\'@Ops";"100";"90";"10";"10"');
     expect(lines[2].startsWith('"Categoria";"Energia"')).toBe(true);
+  });
+});
+
+describe("budget variance CSV", () => {
+  it("exports one row per center, the portfolio totals and neutralized names", () => {
+    const csv = buildBudgetVarianceCsv({
+      period_start: "2025-01-01",
+      period_end: "2025-03-31",
+      tolerance_percent: 5,
+      total_planned: 300,
+      total_actual: 330,
+      total_variance: 30,
+      items: [
+        {
+          cost_center_id: 1,
+          cost_center: "=Operacoes",
+          planned_amount: 100,
+          actual_amount: 130,
+          variance_amount: 30,
+          variance_percent: 30,
+          status: "over_budget"
+        }
+      ]
+    });
+
+    expect(csv.split("\n")).toEqual([
+      '"Centro";"Orçado";"Realizado";"Desvio";"Desvio%";"Status"',
+      '"\'=Operacoes";"100";"130";"30";"30";"over_budget"',
+      '"Total";"300";"330";"30";"";""'
+    ]);
   });
 });
