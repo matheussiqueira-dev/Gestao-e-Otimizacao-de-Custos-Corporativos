@@ -1,21 +1,22 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, Source_Serif_4 } from "next/font/google";
+import localFont from "next/font/local";
 
 import { DemoBanner } from "@/components/demo-banner";
 import { TopNavigation } from "@/components/top-navigation";
 
 import "./globals.css";
 
-const sans = Space_Grotesk({
-  subsets: ["latin"],
+// Self-hosted (OFL-1.1, @fontsource-variable): builds need no access to Google Fonts.
+const sans = localFont({
+  src: "../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2",
   variable: "--font-sans",
-  weight: ["400", "500", "600", "700"]
+  weight: "300 700"
 });
 
-const serif = Source_Serif_4({
-  subsets: ["latin"],
+const serif = localFont({
+  src: "../node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2",
   variable: "--font-serif",
-  weight: ["400", "600", "700"]
+  weight: "200 900"
 });
 
 export const metadata: Metadata = {
