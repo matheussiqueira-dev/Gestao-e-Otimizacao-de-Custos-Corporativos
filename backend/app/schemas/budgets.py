@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+BudgetStatus = Literal["over_budget", "on_track", "under_budget"]
+
 
 class BudgetVarianceItem(BaseModel):
     cost_center_id: int
@@ -13,7 +15,7 @@ class BudgetVarianceItem(BaseModel):
     actual_amount: float
     variance_amount: float
     variance_percent: float
-    status: Literal["over_budget", "on_track", "under_budget"]
+    status: BudgetStatus
 
 
 class BudgetVarianceResponse(BaseModel):

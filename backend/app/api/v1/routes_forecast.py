@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -11,7 +12,7 @@ from app.schemas.common import ErrorResponse
 from app.schemas.forecast import ClosingForecastResponse
 from app.services import ForecastService
 
-ERROR_RESPONSES = {
+ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse, "description": "Missing/invalid API key"},
     403: {"model": ErrorResponse, "description": "Insufficient scope"},
     422: {"model": ErrorResponse, "description": "Validation error"},

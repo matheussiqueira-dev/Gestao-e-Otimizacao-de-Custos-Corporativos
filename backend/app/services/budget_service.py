@@ -4,6 +4,7 @@ from datetime import date, timedelta
 
 from app.repositories.cost_repository import CostRepository
 from app.schemas.budgets import (
+    BudgetStatus,
     BudgetVarianceDriversResponse,
     BudgetVarianceItem,
     BudgetVarianceResponse,
@@ -45,6 +46,7 @@ class BudgetService:
             else:
                 variance_percent = 0.0
 
+            status: BudgetStatus
             if planned <= 0 and actual > 0:
                 status = "over_budget"
             elif abs(variance_percent) <= tolerance_percent:

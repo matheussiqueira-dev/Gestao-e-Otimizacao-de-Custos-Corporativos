@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Any, Literal
 
-from sqlalchemy import Date, Select, func, select
+from sqlalchemy import ColumnElement, Date, Select, func, select
 from sqlalchemy.orm import Session
 
 from app.models.entities import BudgetEntry, Category, CostCenter, CostEntry, Project
@@ -42,7 +42,7 @@ class CostRepository:
         return float(row.total_amount or 0)
 
     def get_aggregated_costs(self, filters: CostFilters, group_by: list[AggregationDimension]) -> list[dict[str, Any]]:
-        dimensions = {
+        dimensions: dict[str, ColumnElement[Any]] = {
             "month": func.date_trunc("month", CostEntry.reference_date).cast(Date).label("month"),
             "cost_center": CostCenter.name.label("cost_center"),
             "project": Project.name.label("project"),
@@ -264,7 +264,7 @@ class CostRepository:
         ]
 
     @staticmethod
-    def _apply_scope(stmt: Select[Any], scope: DimensionScope | None) -> Select[Any]:
+    def _apply_scope[SelectT: Select[*tuple[Any, ...]]](stmt: SelectT, scope: DimensionScope | None) -> SelectT:
         if scope is None:
             return stmt
         if scope.cost_center_ids:
@@ -276,7 +276,7 @@ class CostRepository:
         return stmt
 
     @staticmethod
-    def _apply_filters(stmt: Select[Any], filters: CostFilters) -> Select[Any]:
+    def _apply_filters[SelectT: Select[*tuple[Any, ...]]](stmt: SelectT, filters: CostFilters) -> SelectT:
         stmt = stmt.where(CostEntry.reference_date.between(filters.start_date, filters.end_date))
         if filters.cost_center_ids:
             stmt = stmt.where(CostEntry.cost_center_id.in_(filters.cost_center_ids))
@@ -287,7 +287,7 @@ class CostRepository:
         return stmt
 
     @staticmethod
-    def _base_cost_entry_stmt(stmt: Select[Any]) -> Select[Any]:
+    def _base_cost_entry_stmt[SelectT: Select[*tuple[Any, ...]]](stmt: SelectT) -> SelectT:
         return (
             stmt.select_from(CostEntry)
             .join(CostCenter, CostCenter.id == CostEntry.cost_center_id)

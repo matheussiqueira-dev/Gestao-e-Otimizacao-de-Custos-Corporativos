@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -15,7 +17,7 @@ from app.schemas.simulations import (
 )
 from app.services import GoalSeekService, SimulationService
 
-ERROR_RESPONSES = {
+ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse, "description": "Missing/invalid API key"},
     403: {"model": ErrorResponse, "description": "Insufficient scope"},
     422: {"model": ErrorResponse, "description": "Validation error"},

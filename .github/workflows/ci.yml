@@ -48,6 +48,8 @@ jobs:
         run: |
           ruff check .
           ruff format --check .
+      - name: Type check (mypy)
+        run: mypy
       - name: Create migration test database
         run: PGPASSWORD=cost_pass psql -h localhost -U cost_user -d costintel -c "CREATE DATABASE costintel_test"
       - name: Tests (including model/migration drift)

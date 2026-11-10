@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Any
 
 from dateutil.relativedelta import relativedelta
 from fastapi import APIRouter, Depends, Query
@@ -13,7 +14,7 @@ from app.schemas.common import ErrorResponse
 from app.schemas.opportunities import QuickWinsResponse
 from app.services import AnalyticsService
 
-ERROR_RESPONSES = {
+ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse, "description": "Missing/invalid API key"},
     403: {"model": ErrorResponse, "description": "Insufficient scope"},
     422: {"model": ErrorResponse, "description": "Validation error"},
