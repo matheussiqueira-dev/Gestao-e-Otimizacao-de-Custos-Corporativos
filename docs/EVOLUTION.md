@@ -1,30 +1,30 @@
 # Plano de Evolução — gestao-e-otimizacao-de-custos-corporativos
 
-> Documento vivo, revisado semanalmente. Última revisão: 2026-11-03.
+> Documento vivo, revisado semanalmente. Última revisão: 2026-11-10.
 > Regra central: nenhuma mudança entra sem estar ligada a um objetivo desta página e sem manter ou melhorar as métricas da seção 2.
 
 ## 1. Identidade do projeto
 
 - **Propósito:** plataforma de gestão e otimização de custos corporativos para CFOs, controllers e operações: custos por centro, projeto e categoria, desvio orçado × realizado, ranking de desperdício, anomalias por z-score, quick wins e simulação de cortes com comparação de cenários.
 - **Tipo:** monorepo full-stack (API REST + web app) com camada de BI opcional.
-- **Stack:** backend Python 3.12 (`python:3.12-slim`), FastAPI 0.162.0, Starlette 1.8.0, SQLAlchemy 2.1.6, `psycopg[binary]` 3.3.6, Redis 8.1.0, Alembic, Ruff, pytest com `pytest-cov`; frontend Next.js 16.4.3 (App Router, Turbopack), React 19.3.1, TypeScript 5.9.3, Chart.js 4.6.1 + `react-chartjs-2` 5.3.1, ESLint 10.13.0, Vitest 5.0.5, Playwright 1.64.1; infraestrutura PostgreSQL 16, Redis 7 e Apache Superset 3.1.1 (profile `bi`) via Docker Compose.
+- **Stack:** backend Python 3.12 (`python:3.12-slim`), FastAPI 0.162.0, Starlette 1.8.0, SQLAlchemy 2.1.6, `psycopg[binary]` 3.3.6, Redis 8.1.0, Alembic, Ruff, mypy 2.4.1 (plugin do Pydantic), pytest com `pytest-cov`; frontend Next.js 16.4.3 (App Router, Turbopack), React 19.3.1, TypeScript 5.9.3, Chart.js 4.6.1 + `react-chartjs-2` 5.3.1, ESLint 10.13.0, Vitest 5.0.5, Playwright 1.64.1; infraestrutura PostgreSQL 16, Redis 7 e Apache Superset 3.1.1 (profile `bi`) via Docker Compose.
 - **Gerenciador de pacotes:** pip com versões fixadas (`backend/requirements.txt`, `requirements-dev.txt`, `requirements.lock`); npm (`frontend/package-lock.json`).
 - **Deploy:** Docker Compose local; o frontend também roda sozinho em modo demonstração (`COSTINTEL_DATA_SOURCE=demo`), sem URL pública registrada.
 - **Estrutura:** `backend/app/` (`api/v1` rotas e escopos, `services` regras de domínio, `repositories` SQL agregado, `core` config/cache/segurança/middlewares, `models`, `schemas`, `db`); `backend/tests/` (testes com repositório falso); `frontend/app/` (`/`, `/dashboard`, `/simulacoes`, `/bi`), `frontend/components/`, `frontend/lib/` (cliente HTTP, tipos, cenários em `localStorage`); `db/` (`schema.sql`, `bi_views.sql`, `seeds/seed_data.sql`); `bi/superset/`; `infra/architecture.md`.
-- **Comandos:** install `pip install -r backend/requirements-dev.txt -c backend/requirements.lock` e `cd frontend && npm ci` · dev `docker compose up --build -d` ou `uvicorn app.main:app --reload --port 8000` + `npm run dev` · lint `ruff check . && ruff format --check .` (backend) e `npm run lint` (frontend) · typecheck `npm run typecheck` · test `python -m pytest --cov=app` e `npm run test:coverage` · e2e `npm run e2e` · build `npm run build`
+- **Comandos:** install `pip install -r backend/requirements-dev.txt -c backend/requirements.lock` e `cd frontend && npm ci` · dev `docker compose up --build -d` ou `uvicorn app.main:app --reload --port 8000` + `npm run dev` · lint `ruff check . && ruff format --check .` e typecheck `mypy` (backend) e `npm run lint` (frontend) · typecheck `npm run typecheck` · test `python -m pytest --cov=app` e `npm run test:coverage` · e2e `npm run e2e` · build `npm run build`
 
 ## 2. Estado atual (baseline)
 
 | Verificação | Comando | Resultado | Data |
 | --- | --- | --- | --- |
-| Instalação | `uv venv --python 3.12` + `uv pip install -r requirements-dev.txt -c requirements.lock` / `npm ci` | PASS (Python 3.12.3) / PASS | 2026-11-03 |
-| Lint | `ruff check .`, `ruff format --check .` / `npm run lint` | PASS / PASS (0 avisos) | 2026-11-03 |
-| Typecheck | `npm run typecheck` | PASS (0 erros); backend sem mypy | 2026-11-03 |
-| Testes | `python -m pytest --cov=app` / `npm run test:coverage` | 39 passando, 2 pulados (exigem `TEST_DATABASE_URL`, rodam no CI) / 471 passando; e2e com Chrome do sistema: 23 de 27, ver observações | 2026-11-03 |
-| Cobertura | idem | backend 83,16% (mínimo de 80% agora exigido; `services/` 95%); frontend 76,38% de linhas | 2026-11-03 |
-| Build | `npm run build` | PASS sem acesso ao Google Fonts e sem mock (fontes locais) | 2026-11-03 |
-| Vulnerabilidades (audit) | `npm audit` / `pip-audit -r requirements.txt` | frontend prod 0; com dev 15 moderate (`minimatch` via ESLint, GHSA-g3hv-75wg-m249, correção só em major); backend 0 | 2026-11-03 |
-| CI no GitHub | API do GitHub (`CI`, `CodeQL`) | `success` em `33cf992` (CI completo, inclusive e2e e imagens Docker) e CodeQL `success` | 2026-11-03 |
+| Instalação | `uv venv --python 3.12` + `uv pip install -r requirements-dev.txt -c requirements.lock` / `npm ci` | PASS (Python 3.12.3) / PASS | 2026-11-10 |
+| Lint | `ruff check .`, `ruff format --check .` / `npm run lint` | PASS / PASS (0 avisos) | 2026-11-10 |
+| Typecheck | `npm run typecheck` / `mypy` (backend) | PASS (0 erros) / PASS (0 erros em 41 arquivos; eram 33 em 9 arquivos antes de B12) | 2026-11-10 |
+| Testes | `python -m pytest --cov=app` / `npm run test:coverage` | 39 passando, 2 pulados (exigem `TEST_DATABASE_URL`, rodam no CI) / 471 passando; e2e não verificado neste ciclo (sem navegador do Playwright no ambiente) | 2026-11-10 |
+| Cobertura | idem | backend 83,21% (mínimo de 80% exigido); frontend 76,38% de linhas | 2026-11-10 |
+| Build | `npm run build` | PASS sem acesso ao Google Fonts e sem mock (fontes locais) | 2026-11-10 |
+| Vulnerabilidades (audit) | `npm audit` / `pip-audit -r requirements.txt` | frontend prod 0; com dev 10 moderate (`minimatch` via ESLint, GHSA-g3hv-75wg-m249, correção só em major); backend 0 | 2026-11-10 |
+| CI no GitHub | API do GitHub (`CI`, `CodeQL`) | desde `9201773` (2026-11-06) os workflows só rodam por `workflow_dispatch` (política de execução mínima definida pelo dono); nenhum run depois disso e nenhum disparado neste ciclo. Último `success`: `33cf992` | 2026-11-10 |
 
 Observações: os 4 casos e2e que falham localmente são do projeto `mobile` com o Chrome do sistema: um único `404` no console em cada página; o navegador local pede `/favicon.ico`, e o projeto não tem ícone (B15). Desktop passa por completo. No CI, com o Chromium do Playwright, os 27 casos passaram em `33cf992`. O plano ficou desatualizado por 11 dias: `4eaef32` e `eb63817` (2026-10-26) fecharam a maior parte do backlog fora deste ciclo; os itens abaixo foram reconciliados com o código em 2026-11-03. `cost_repository.py` ainda converte `Numeric(14,2)` em `float` (10 chamadas). `metadataBase` agora vem de `NEXT_PUBLIC_SITE_URL`. Sem `LICENSE`. Banco, Redis e Superset não foram iniciados nesta auditoria; o caminho `api`, as migrações e as imagens Docker dependem do CI.
 
@@ -48,7 +48,7 @@ Cada objetivo tem métrica, baseline e meta. Atingida a meta, o objetivo sai do 
 | O2 | Cobertura de testes | Medir e ampliar cobertura | cobertura de linhas do backend; nº de testes do frontend | não medida; 0 | ≥ 80% em `services/`; ≥ 10 testes de frontend (formatação, cliente HTTP, cenários) | P1 | monitorado (meta atingida: 95% em `services/`, 471 testes) |
 | O3 | Segurança | Fechar vulnerabilidades e remover chave do navegador | critical+high (prod); ocorrências de `X-API-Key` em `.next/static` | frontend 4, `starlette` 7 avisos; 2 chunks | 0 critical/high no backend; frontend sem critical; 0 ocorrências | P0 | monitorado (meta atingida em `4eaef32`: 0 high/critical, 0 ocorrências) |
 | O4 | Performance | Manter o peso das páginas analíticas | First Load JS de `/dashboard` | 160 kB | ≤ 160 kB após as mudanças | P2 | monitorado |
-| O5 | Qualidade/Manutenibilidade | Exatidão monetária e lint/tipos no backend | conversões `float` em `cost_repository.py`; erros de `ruff`/`mypy` | 5 conversões; sem linter | 0 conversões (`Decimal` até o JSON); `ruff check` e `mypy app` com 0 erros | P1 | ativo (Ruff em 0; 10 conversões; mypy não adotado) |
+| O5 | Qualidade/Manutenibilidade | Exatidão monetária e lint/tipos no backend | conversões `float` em `cost_repository.py`; erros de `ruff`/`mypy` | 5 conversões; sem linter | 0 conversões (`Decimal` até o JSON); `ruff check` e `mypy app` com 0 erros | P1 | ativo (Ruff e mypy em 0 desde 2026-11-10; restam 10 conversões, B6 aguarda o dono) |
 | O6 | Dados e UX | Dados honestos e leitura de desvio | rótulo "Dados sintéticos"; violações axe serious/critical | ausente; axe não executado | rótulo e explicação das 2 anomalias plantadas em `/dashboard` e `/simulacoes`; 0 violações | P1 | monitorado (meta atingida em 2026-11-03, `bd6c3c2`; axe no e2e desktop PASS) |
 
 ## 5. Guardrails
@@ -76,7 +76,7 @@ Cada objetivo tem métrica, baseline e meta. Atingida a meta, o objetivo sai do 
 - [x] **B9 (P1, O6)** (2026-10-26, `4eaef32`; mensagens legíveis e "Tentar novamente") Exibir erro humano com "Tentar novamente" em vez de `API error ({status}): {corpo}` (`frontend/lib/api.ts`, `dashboard/page.tsx`) — teste do cliente cobre 4xx/5xx sem expor o corpo.
 - [x] **B10 (P2, O2)** (2026-11-03, `9e7b4db`; `pytest-cov` e rotas em `4eaef32`, mínimo de 80% adicionado agora) Configurar `pytest-cov` com limite mínimo e testes de rota via `TestClient` para escopos (`costs:read`, `simulations:write`) — cobertura publicada no CI; casos negativos de escopo passando.
 - [x] **B11 (P2, O2)** (2026-10-26, `4eaef32`; Vitest, sem Testing Library; 471 testes) Adicionar Vitest e Testing Library no frontend para `lib/api.ts`, `lib/scenario-storage.ts` e formatadores — ≥ 10 testes verdes no CI.
-- [ ] **B12 (P2, O5)** (parcial 2026-10-26, `4eaef32`: Ruff e `typecheck` no frontend; falta mypy) Adotar `ruff` e `mypy` no backend e script `typecheck` no frontend — 0 erros nos três.
+- [x] **B12 (P2, O5)** (2026-11-10, `9047381`; mypy com plugin do Pydantic e passo no CI; 33 → 0 erros sem `type: ignore`; Ruff e `typecheck` do frontend desde `4eaef32`) Adotar `ruff` e `mypy` no backend e script `typecheck` no frontend — 0 erros nos três.
 - [ ] **B13 (P2, O6)** (parcial: `metadataBase` usa `NEXT_PUBLIC_SITE_URL`) Substituir o gráfico de rosca por barras ordenadas e definir a URL real — nenhum `Doughnut` importado; metadata com domínio válido.
 - [ ] **B15 (P2, O6)** Adicionar ícone do site (`app/icon.svg`) — `/favicon.ico` deixa de responder 404; e2e `mobile` com o Chrome do sistema sem erro de console.
 - [ ] **B14 (P3, O5)** Adicionar `LICENSE` e unificar versão do produto (frontend 1.0.0 × API 1.2.0) — arquivo presente; mesma versão em `package.json` e `config.py`.
@@ -90,6 +90,9 @@ Itens a pesquisar e reavaliar toda semana (novas versões, bibliotecas, prática
 | 2026-11-03 | Next.js 16.4.4 (lock em 16.4.3, que já cobre os avisos de 2026-10-14) | https://www.npmjs.com/package/next | avaliar | patch; aceitar via Dependabot |
 | 2026-11-03 | `@fontsource-variable` (OFL-1.1) com `next/font/local` | https://fontsource.org/docs/getting-started/variable | adotado | build reprodutível sem rede externa (B5) |
 | 2026-11-03 | GHSA-g3hv-75wg-m249 (`minimatch`) via ESLint 10 | https://github.com/advisories/GHSA-g3hv-75wg-m249 | avaliar | só em desenvolvimento; aguardar nova versão do ESLint |
+| 2026-11-10 | mypy 2.4.1 com `pydantic.mypy` e `types-python-dateutil` | https://mypy.readthedocs.io/en/stable/ | adotado | fecha B12; funções genéricas PEP 695 sobre `Select[*tuple[Any, ...]]` resolvem a tipagem variádica do SQLAlchemy 2.1 |
+| 2026-11-10 | Next.js 16.4.6 (lock em 16.4.3) e Playwright 1.65.0 (lock em 1.64.1) | https://www.npmjs.com/package/next | avaliar | patch e minor sem aviso no `npm audit --omit=dev`; aceitar via Dependabot |
+| 2026-11-10 | FastAPI 0.162.2 (requirements em 0.162.0) | https://fastapi.tiangolo.com/release-notes/ | avaliar | patch; `pip-audit` limpo nas versões atuais |
 | 2026-10-23 | Next.js 14.2.35 e linha 16.4 | https://nextjs.org/blog | superado | aplicado na major 16 em `4eaef32` |
 | 2026-10-23 | Starlette ≥ 0.49.1 via FastAPI atual | https://fastapi.tiangolo.com/release-notes/ | adotado | aplicado em `4eaef32`; `pip-audit` limpo |
 | 2026-10-23 | `next/font/local` | https://nextjs.org/docs/app/api-reference/components/font | adotado | aplicado em B5 |
@@ -114,6 +117,8 @@ Itens a pesquisar e reavaliar toda semana (novas versões, bibliotecas, prática
 - B6: vale levar `Decimal` por todos os serviços e pelo snapshot de paridade, ou basta arredondar a saída em duas casas e encerrar o item? É um risco baixo em valores de `Numeric(14,2)`, com mudança grande.
 - Aplicar o padrão visual do portfólio em lugar do tema claro com Space Grotesk e Source Serif 4?
 - Unificar a versão do produto entre frontend (1.0.0) e API (2.1.0)?
+- B15 (ícone do site) está ligado a O6, que já é monitorado: manter B15 como melhoria fora do ciclo ou reabrir O6?
+- Disparar manualmente `CI` e `CodeQL` (Actions → Run workflow) para validar o passo novo de mypy, já que não rodam mais em push.
 - PRs abertos do Dependabot com CI vermelho (`python-3.15-slim` e grupo pip de 2026-11-02): revisar antes de aceitar.
 
 ## 10. Registro semanal
@@ -122,3 +127,4 @@ Itens a pesquisar e reavaliar toda semana (novas versões, bibliotecas, prática
 | --- | --- | --- | --- | --- |
 | 2026-10-23 | Documento inicial e baseline | — | ver seção 2 | O3/B1, B2, B3 |
 | 2026-11-03 | Suíte completa em backend e frontend, e2e parcial; plano reconciliado com `4eaef32` e `eb63817` | `82b543f` fontes locais; `bd6c3c2` anomalias no aviso da demo; `9e7b4db` piso de cobertura; `f54b47c` CSV de variação | testes 15 → 39 backend e 471 frontend; cobertura backend 83,16%; prod sem vulnerabilidades; build sem rede de fontes | B15, B12 (mypy), B6 aguarda o dono |
+| 2026-11-10 | Ruff, mypy, pytest com cobertura, `pip-audit`, lint, typecheck, Vitest com cobertura, build e audit; e2e não verificado; CI só sob demanda (não disparado); nenhuma feature (só B12 no objetivo ativo O5; demais itens aguardam o dono) | `9047381` mypy no backend e no CI | mypy 33 → 0 erros; cobertura backend 83,16% → 83,21%; dev audit 15 → 10 moderate (sem mudança de dependência do frontend) | B6 aguarda o dono; B15 depende da decisão sobre O6 |
