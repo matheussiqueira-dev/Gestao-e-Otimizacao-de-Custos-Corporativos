@@ -1,13 +1,13 @@
 # Plano de Evolução — gestao-e-otimizacao-de-custos-corporativos
 
-> Documento vivo, revisado semanalmente. Última revisão: 2026-11-10.
+> Documento vivo, revisado semanalmente. Última revisão: 2026-11-17.
 > Regra central: nenhuma mudança entra sem estar ligada a um objetivo desta página e sem manter ou melhorar as métricas da seção 2.
 
 ## 1. Identidade do projeto
 
 - **Propósito:** plataforma de gestão e otimização de custos corporativos para CFOs, controllers e operações: custos por centro, projeto e categoria, desvio orçado × realizado, ranking de desperdício, anomalias por z-score, quick wins e simulação de cortes com comparação de cenários.
 - **Tipo:** monorepo full-stack (API REST + web app) com camada de BI opcional.
-- **Stack:** backend Python 3.12 (`python:3.12-slim`), FastAPI 0.162.0, Starlette 1.8.0, SQLAlchemy 2.1.6, `psycopg[binary]` 3.3.6, Redis 8.1.0, Alembic, Ruff, mypy 2.4.1 (plugin do Pydantic), pytest com `pytest-cov`; frontend Next.js 16.4.3 (App Router, Turbopack), React 19.3.1, TypeScript 5.9.3, Chart.js 4.6.1 + `react-chartjs-2` 5.3.1, ESLint 10.13.0, Vitest 5.0.5, Playwright 1.64.1; infraestrutura PostgreSQL 16, Redis 7 e Apache Superset 3.1.1 (profile `bi`) via Docker Compose.
+- **Stack:** backend Python 3.12 (`python:3.12-slim`), FastAPI 0.162.0, Starlette 1.8.0, SQLAlchemy 2.1.6, `psycopg[binary]` 3.3.6, Redis 8.1.0, Alembic, Ruff, mypy 2.4.1 (plugin do Pydantic), pytest com `pytest-cov`; frontend Next.js 16.4.6 (App Router, Turbopack), React 19.3.1, TypeScript 5.9.3, Chart.js 4.6.1 + `react-chartjs-2` 5.3.1, ESLint 10.13.0, Vitest 5.0.5, Playwright 1.64.1; infraestrutura PostgreSQL 16, Redis 7 e Apache Superset 3.1.1 (profile `bi`) via Docker Compose.
 - **Gerenciador de pacotes:** pip com versões fixadas (`backend/requirements.txt`, `requirements-dev.txt`, `requirements.lock`); npm (`frontend/package-lock.json`).
 - **Deploy:** Docker Compose local; o frontend também roda sozinho em modo demonstração (`COSTINTEL_DATA_SOURCE=demo`), sem URL pública registrada.
 - **Estrutura:** `backend/app/` (`api/v1` rotas e escopos, `services` regras de domínio, `repositories` SQL agregado, `core` config/cache/segurança/middlewares, `models`, `schemas`, `db`); `backend/tests/` (testes com repositório falso); `frontend/app/` (`/`, `/dashboard`, `/simulacoes`, `/bi`), `frontend/components/`, `frontend/lib/` (cliente HTTP, tipos, cenários em `localStorage`); `db/` (`schema.sql`, `bi_views.sql`, `seeds/seed_data.sql`); `bi/superset/`; `infra/architecture.md`.
@@ -17,16 +17,16 @@
 
 | Verificação | Comando | Resultado | Data |
 | --- | --- | --- | --- |
-| Instalação | `uv venv --python 3.12` + `uv pip install -r requirements-dev.txt -c requirements.lock` / `npm ci` | PASS (Python 3.12.3) / PASS | 2026-11-10 |
-| Lint | `ruff check .`, `ruff format --check .` / `npm run lint` | PASS / PASS (0 avisos) | 2026-11-10 |
-| Typecheck | `npm run typecheck` / `mypy` (backend) | PASS (0 erros) / PASS (0 erros em 41 arquivos; eram 33 em 9 arquivos antes de B12) | 2026-11-10 |
-| Testes | `python -m pytest --cov=app` / `npm run test:coverage` | 39 passando, 2 pulados (exigem `TEST_DATABASE_URL`, rodam no CI) / 471 passando; e2e não verificado neste ciclo (sem navegador do Playwright no ambiente) | 2026-11-10 |
-| Cobertura | idem | backend 83,21% (mínimo de 80% exigido); frontend 76,38% de linhas | 2026-11-10 |
-| Build | `npm run build` | PASS sem acesso ao Google Fonts e sem mock (fontes locais) | 2026-11-10 |
-| Vulnerabilidades (audit) | `npm audit` / `pip-audit -r requirements.txt` | frontend prod 0; com dev 10 moderate (`minimatch` via ESLint, GHSA-g3hv-75wg-m249, correção só em major); backend 0 | 2026-11-10 |
-| CI no GitHub | API do GitHub (`CI`, `CodeQL`) | desde `9201773` (2026-11-06) os workflows só rodam por `workflow_dispatch` (política de execução mínima definida pelo dono); nenhum run depois disso e nenhum disparado neste ciclo. Último `success`: `33cf992` | 2026-11-10 |
+| Instalação | `uv venv --python 3.12` + `uv pip install -r requirements-dev.txt -c requirements.lock` / `npm ci` | PASS (Python 3.12.3) / PASS | 2026-11-17 |
+| Lint | `ruff check .`, `ruff format --check .` / `npm run lint` | PASS / PASS (0 avisos) | 2026-11-17 |
+| Typecheck | `npm run typecheck` / `mypy` (backend) | PASS (0 erros) / PASS (0 erros em 41 arquivos) | 2026-11-17 |
+| Testes | `python -m pytest --cov=app` / `npm run test:coverage` / `playwright test` | 39 passando, 2 pulados (exigem `TEST_DATABASE_URL`, rodam no CI) / 472 passando / e2e com o Chrome do sistema (config temporária fora do repositório): 23 de 27; as 4 falhas são o `404` de `/favicon.ico` no projeto `mobile` (B15) | 2026-11-17 |
+| Cobertura | idem | backend 83,21% (mínimo de 80% exigido); frontend 76,42% de linhas | 2026-11-17 |
+| Build | `npm run build` | PASS sem acesso ao Google Fonts e sem mock (fontes locais); 0 ocorrências de `X-API-Key` em `.next/static` | 2026-11-17 |
+| Vulnerabilidades (audit) | `npm audit` / `pip-audit -r requirements.txt` | frontend prod 0 (era 1 moderate antes de `05f6087`: `next` 16.4.3, GHSA-mfr8-8qww-v76h); com dev 9 moderate (`minimatch` via ESLint e `eslint-config-next`, GHSA-g3hv-75wg-m249); backend 0 | 2026-11-17 |
+| CI no GitHub | API do GitHub (`CI`, `CodeQL`) | workflows só por `workflow_dispatch` desde `9201773`; nenhum run de `CI` depois de `6be2f3e` (2026-11-03, `success`) e nenhum disparado neste ciclo. Run do Dependabot para `next` em 2026-11-17 (`success`) | 2026-11-17 |
 
-Observações: os 4 casos e2e que falham localmente são do projeto `mobile` com o Chrome do sistema: um único `404` no console em cada página; o navegador local pede `/favicon.ico`, e o projeto não tem ícone (B15). Desktop passa por completo. No CI, com o Chromium do Playwright, os 27 casos passaram em `33cf992`. O plano ficou desatualizado por 11 dias: `4eaef32` e `eb63817` (2026-10-26) fecharam a maior parte do backlog fora deste ciclo; os itens abaixo foram reconciliados com o código em 2026-11-03. `cost_repository.py` ainda converte `Numeric(14,2)` em `float` (10 chamadas). `metadataBase` agora vem de `NEXT_PUBLIC_SITE_URL`. Sem `LICENSE`. Banco, Redis e Superset não foram iniciados nesta auditoria; o caminho `api`, as migrações e as imagens Docker dependem do CI.
+Observações: os 4 casos e2e que falham localmente são do projeto `mobile` com o Chrome do sistema: um único `404` no console em cada página; o navegador local pede `/favicon.ico`, e o projeto não tem ícone (B15). Desktop passa por completo. No CI, com o Chromium do Playwright, os 27 casos passaram em `33cf992`. Os 4 casos `mobile` voltaram a falhar só por esse motivo em 2026-11-17. O plano ficou desatualizado por 11 dias: `4eaef32` e `eb63817` (2026-10-26) fecharam a maior parte do backlog fora deste ciclo; os itens abaixo foram reconciliados com o código em 2026-11-03. `cost_repository.py` ainda converte `Numeric(14,2)` em `float` (10 chamadas). `metadataBase` agora vem de `NEXT_PUBLIC_SITE_URL`. Sem `LICENSE`. Banco, Redis e Superset não foram iniciados nesta auditoria; o caminho `api`, as migrações e as imagens Docker dependem do CI.
 
 ## 3. Histórico e trajetória
 
@@ -87,6 +87,9 @@ Itens a pesquisar e reavaliar toda semana (novas versões, bibliotecas, prática
 
 | Data | Item | Fonte | Veredito (adotar / avaliar / descartar) | Motivo |
 | --- | --- | --- | --- | --- |
+| 2026-11-17 | Next.js 16.4.5/16.4.6: release de segurança de 2026-11-03 (GHSA-mfr8-8qww-v76h e outros 6 avisos) | https://nextjs.org/blog/november-2026-security-release | adotado | O3; o projeto não usa `use cache`/`unstable_cache`, mas o `npm audit --omit=dev` acusava `next` 16.4.3; patch na mesma minor (`05f6087`) |
+| 2026-11-17 | FastAPI 0.163.1 e Starlette 1.10.0 (lock em 0.162.0 e 1.8.0) | https://fastapi.tiangolo.com/release-notes/ | avaliar | minor sem aviso no `pip-audit`; aceitar via Dependabot com CI disparado pelo dono |
+| 2026-11-17 | ESLint 10.15.0 (exige `minimatch` ^11.0.5) | https://eslint.org/blog/ | avaliar | resolveria parte de GHSA-g3hv-75wg-m249 só em dev; `eslint-config-next` ainda traz `minimatch` 3.x por plugins |
 | 2026-11-03 | Next.js 16.4.4 (lock em 16.4.3, que já cobre os avisos de 2026-10-14) | https://www.npmjs.com/package/next | avaliar | patch; aceitar via Dependabot |
 | 2026-11-03 | `@fontsource-variable` (OFL-1.1) com `next/font/local` | https://fontsource.org/docs/getting-started/variable | adotado | build reprodutível sem rede externa (B5) |
 | 2026-11-03 | GHSA-g3hv-75wg-m249 (`minimatch`) via ESLint 10 | https://github.com/advisories/GHSA-g3hv-75wg-m249 | avaliar | só em desenvolvimento; aguardar nova versão do ESLint |
@@ -107,7 +110,7 @@ Itens a pesquisar e reavaliar toda semana (novas versões, bibliotecas, prática
 | F2 | Modo demonstração com snapshot estático da API (sem Postgres/Redis/Superset) | permite publicar a demo sem infraestrutura paga | médio (paridade com a API) | implementada (`4eaef32`) |
 | F3 | Exportação CSV de cenários e da variação orçamentária | leva a decisão para planilha e reunião | baixo | implementada (2026-11-03, `f54b47c`; 1 teste) |
 | F4 | Persistência de cenários no servidor (`POST /simulations`) com escopo `simulations:write` | biblioteca de cenários compartilhada entre usuários | médio | proposta |
-| F5 | Explicação de anomalia (valor esperado, z-score, contribuição por categoria) | torna a detecção auditável | baixo | proposta (a explicação de desvio orçamentário entrou em `eb63817`; a de anomalia não) |
+| F5 | Explicação de anomalia (valor esperado, z-score, contribuição por categoria) | torna a detecção auditável | baixo | implementada em parte (2026-11-17, `cab1b5c`: colunas Esperado e Excesso e legenda do método na tabela; contribuição por categoria exige mudança no backend e no snapshot da demo) |
 
 ## 9. Decisões pendentes do dono
 
@@ -119,6 +122,8 @@ Itens a pesquisar e reavaliar toda semana (novas versões, bibliotecas, prática
 - Unificar a versão do produto entre frontend (1.0.0) e API (2.1.0)?
 - B15 (ícone do site) está ligado a O6, que já é monitorado: manter B15 como melhoria fora do ciclo ou reabrir O6?
 - Disparar manualmente `CI` e `CodeQL` (Actions → Run workflow) para validar o passo novo de mypy, já que não rodam mais em push.
+- O Dependabot rodou em 2026-11-17 uma atualização de `next` (PR não conferido), já coberta por `05f6087`: fechar o PR correspondente, se existir, após o push.
+- Completar F5 com contribuição por categoria (muda schema da API e snapshot de paridade da demo)?
 - PRs abertos do Dependabot com CI vermelho (`python-3.15-slim` e grupo pip de 2026-11-02): revisar antes de aceitar.
 
 ## 10. Registro semanal
@@ -128,3 +133,4 @@ Itens a pesquisar e reavaliar toda semana (novas versões, bibliotecas, prática
 | 2026-10-23 | Documento inicial e baseline | — | ver seção 2 | O3/B1, B2, B3 |
 | 2026-11-03 | Suíte completa em backend e frontend, e2e parcial; plano reconciliado com `4eaef32` e `eb63817` | `82b543f` fontes locais; `bd6c3c2` anomalias no aviso da demo; `9e7b4db` piso de cobertura; `f54b47c` CSV de variação | testes 15 → 39 backend e 471 frontend; cobertura backend 83,16%; prod sem vulnerabilidades; build sem rede de fontes | B15, B12 (mypy), B6 aguarda o dono |
 | 2026-11-10 | Ruff, mypy, pytest com cobertura, `pip-audit`, lint, typecheck, Vitest com cobertura, build e audit; e2e não verificado; CI só sob demanda (não disparado); nenhuma feature (só B12 no objetivo ativo O5; demais itens aguardam o dono) | `9047381` mypy no backend e no CI | mypy 33 → 0 erros; cobertura backend 83,16% → 83,21%; dev audit 15 → 10 moderate (sem mudança de dependência do frontend) | B6 aguarda o dono; B15 depende da decisão sobre O6 |
+| 2026-11-17 | Ruff, mypy, pytest com cobertura, `pip-audit`, lint, typecheck, Vitest com cobertura, build, audit e e2e com o Chrome do sistema; CI só sob demanda (não disparado); backlog sem item elegível (B6 e B14 aguardam o dono; B13 e B15 em objetivo monitorado) | `05f6087` `next` 16.4.6 (GHSA-mfr8-8qww-v76h); `cab1b5c` F5 parcial: valor esperado e excesso nas anomalias | testes frontend 471 → 472; cobertura frontend 76,38% → 76,42%; prod audit 1 → 0 moderate; dev audit 10 → 9 moderate | B6 e B14 aguardam o dono; F5 completa depende de decisão |
