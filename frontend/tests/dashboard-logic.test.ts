@@ -9,8 +9,15 @@ import {
   parseIdParam,
   toCostScope
 } from "@/features/dashboard/filters";
-import { budgetDeviationPercent, buildCategoryChart, buildTrendChart, percentChange, topQuickWinSavings } from "@/features/dashboard/metrics";
-import type { BudgetVarianceResponse, CostOverviewResponse, QuickWinsResponse } from "@/lib/types";
+import {
+  budgetDeviationPercent,
+  buildCategoryChart,
+  buildTrendChart,
+  explainAnomaly,
+  percentChange,
+  topQuickWinSavings
+} from "@/features/dashboard/metrics";
+import type { AnomalyItem, BudgetVarianceResponse, CostOverviewResponse, QuickWinsResponse } from "@/lib/types";
 
 const defaults = { startDate: "2025-08-01", endDate: "2026-01-31" };
 
@@ -65,6 +72,24 @@ describe("dashboard metrics", () => {
     expect(budgetDeviationPercent(budget)).toBe(-10);
     expect(budgetDeviationPercent({ ...budget, total_planned: 0 })).toBe(0);
     expect(budgetDeviationPercent(null)).toBe(0);
+  });
+
+  it("explains an anomaly as expected value plus excess", () => {
+    const item: AnomalyItem = {
+      month: "2025-11-01",
+      cost_center: "CC-MKT",
+      category: "Viagens",
+      amount: 17500.1,
+      baseline_mean: 10000.05,
+      baseline_std: 1500,
+      z_score: 5
+    };
+
+    const explanation = explainAnomaly(item);
+    expect(explanation.expected).toBe(10000.05);
+    expect(explanation.excess).toBe(7500.05);
+    expect(explanation.excessPercent).toBeCloseTo(75, 2);
+    expect(explainAnomaly({ ...item, amount: 300, baseline_mean: 0 })).toEqual({ expected: 0, excess: 300, excessPercent: null });
   });
 
   it("sums the top quick wins only", () => {

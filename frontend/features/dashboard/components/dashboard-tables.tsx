@@ -1,5 +1,6 @@
 import { EmptyState, Panel } from "@/components/ui";
 import { buildBudgetVarianceCsv, downloadCsv } from "@/features/simulations/csv";
+import { explainAnomaly } from "@/features/dashboard/metrics";
 import { formatCompactPercent, formatCurrency, formatMonthLabel } from "@/lib/format";
 import type { AnomalyDetectionResponse, BudgetVarianceResponse, QuickWinsResponse, WasteRankingResponse } from "@/lib/types";
 
@@ -126,26 +127,39 @@ export function AnomaliesTable({ anomalies }: { anomalies: AnomalyDetectionRespo
       {anomalies.items.length > 0 ? (
         <div className="table-shell" role="region" aria-label="Tabela de anomalias de custo" tabIndex={0}>
           <table>
-            <caption className="table-caption">Ocorrências com comportamento anômalo frente ao histórico.</caption>
+            <caption className="table-caption">
+              Ocorrências com comportamento anômalo frente ao histórico. Esperado é a média dos meses anteriores; z-score é o excesso
+              dividido pelo desvio padrão desse histórico.
+            </caption>
             <thead>
               <tr>
                 <th scope="col">Mês</th>
                 <th scope="col">Centro</th>
                 <th scope="col">Categoria</th>
                 <th scope="col">Valor</th>
+                <th scope="col">Esperado</th>
+                <th scope="col">Excesso</th>
                 <th scope="col">Z-score</th>
               </tr>
             </thead>
             <tbody>
-              {anomalies.items.map((item) => (
-                <tr key={`${item.month}-${item.cost_center}-${item.category}`}>
-                  <td>{formatMonthLabel(item.month)}</td>
-                  <td>{item.cost_center}</td>
-                  <td>{item.category}</td>
-                  <td>{formatCurrency(item.amount)}</td>
-                  <td>{item.z_score.toFixed(2)}</td>
-                </tr>
-              ))}
+              {anomalies.items.map((item) => {
+                const explanation = explainAnomaly(item);
+                return (
+                  <tr key={`${item.month}-${item.cost_center}-${item.category}`}>
+                    <td>{formatMonthLabel(item.month)}</td>
+                    <td>{item.cost_center}</td>
+                    <td>{item.category}</td>
+                    <td>{formatCurrency(item.amount)}</td>
+                    <td>{formatCurrency(explanation.expected)}</td>
+                    <td>
+                      {formatCurrency(explanation.excess)}
+                      {explanation.excessPercent !== null ? ` (+${formatCompactPercent(explanation.excessPercent)})` : null}
+                    </td>
+                    <td>{item.z_score.toFixed(2)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

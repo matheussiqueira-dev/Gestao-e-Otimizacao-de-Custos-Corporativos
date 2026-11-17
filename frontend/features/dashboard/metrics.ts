@@ -1,7 +1,7 @@
 import type { ChartData } from "chart.js";
 
 import { formatMonthLabel } from "@/lib/format";
-import type { BudgetVarianceResponse, CostOverviewResponse, QuickWinsResponse } from "@/lib/types";
+import type { AnomalyItem, BudgetVarianceResponse, CostOverviewResponse, QuickWinsResponse } from "@/lib/types";
 
 export const CHART_PALETTE = ["#0f4c81", "#3db9a8", "#f29f4b", "#6a7ccf", "#de5f54", "#47a2d7"] as const;
 
@@ -19,6 +19,25 @@ export function budgetDeviationPercent(budget: BudgetVarianceResponse | null): n
     return 0;
   }
   return (budget.total_variance / budget.total_planned) * 100;
+}
+
+export type AnomalyExplanation = {
+  /** Historical mean used as the expected value for the month. */
+  expected: number;
+  /** Amount above the expected value. */
+  excess: number;
+  /** Excess in percent of the expected value; null when the mean is not positive. */
+  excessPercent: number | null;
+};
+
+/** Breaks a z-score anomaly into auditable parts: expected value, excess and relative excess. */
+export function explainAnomaly(item: AnomalyItem): AnomalyExplanation {
+  const excess = Math.round((item.amount - item.baseline_mean) * 100) / 100;
+  return {
+    expected: item.baseline_mean,
+    excess,
+    excessPercent: item.baseline_mean > 0 ? (excess / item.baseline_mean) * 100 : null
+  };
 }
 
 export function topQuickWinSavings(quickWins: QuickWinsResponse | null, top = 3): number {
