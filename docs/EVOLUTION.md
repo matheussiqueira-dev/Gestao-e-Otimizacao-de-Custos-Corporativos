@@ -1,6 +1,6 @@
 # Plano de Evolução — gestao-e-otimizacao-de-custos-corporativos
 
-> Documento vivo, revisado semanalmente. Última revisão: 2026-11-17.
+> Documento vivo, revisado semanalmente. Última revisão: 2026-11-24.
 > Regra central: nenhuma mudança entra sem estar ligada a um objetivo desta página e sem manter ou melhorar as métricas da seção 2.
 
 ## 1. Identidade do projeto
@@ -17,16 +17,16 @@
 
 | Verificação | Comando | Resultado | Data |
 | --- | --- | --- | --- |
-| Instalação | `uv venv --python 3.12` + `uv pip install -r requirements-dev.txt -c requirements.lock` / `npm ci` | PASS (Python 3.12.3) / PASS | 2026-11-17 |
-| Lint | `ruff check .`, `ruff format --check .` / `npm run lint` | PASS / PASS (0 avisos) | 2026-11-17 |
-| Typecheck | `npm run typecheck` / `mypy` (backend) | PASS (0 erros) / PASS (0 erros em 41 arquivos) | 2026-11-17 |
-| Testes | `python -m pytest --cov=app` / `npm run test:coverage` / `playwright test` | 39 passando, 2 pulados (exigem `TEST_DATABASE_URL`, rodam no CI) / 472 passando / e2e com o Chrome do sistema (config temporária fora do repositório): 23 de 27; as 4 falhas são o `404` de `/favicon.ico` no projeto `mobile` (B15) | 2026-11-17 |
-| Cobertura | idem | backend 83,21% (mínimo de 80% exigido); frontend 76,42% de linhas | 2026-11-17 |
-| Build | `npm run build` | PASS sem acesso ao Google Fonts e sem mock (fontes locais); 0 ocorrências de `X-API-Key` em `.next/static` | 2026-11-17 |
-| Vulnerabilidades (audit) | `npm audit` / `pip-audit -r requirements.txt` | frontend prod 0 (era 1 moderate antes de `05f6087`: `next` 16.4.3, GHSA-mfr8-8qww-v76h); com dev 9 moderate (`minimatch` via ESLint e `eslint-config-next`, GHSA-g3hv-75wg-m249); backend 0 | 2026-11-17 |
-| CI no GitHub | API do GitHub (`CI`, `CodeQL`) | workflows só por `workflow_dispatch` desde `9201773`; nenhum run de `CI` depois de `6be2f3e` (2026-11-03, `success`) e nenhum disparado neste ciclo. Run do Dependabot para `next` em 2026-11-17 (`success`) | 2026-11-17 |
+| Instalação | `uv venv --python 3.12` + `uv pip install -r requirements-dev.txt -c requirements.lock` / `npm ci` | PASS (Python 3.12.3) / PASS | 2026-11-24 |
+| Lint | `ruff check .`, `ruff format --check .` / `npm run lint` | PASS / PASS (0 avisos) | 2026-11-24 |
+| Typecheck | `npm run typecheck` / `mypy` (backend) | PASS (0 erros) / PASS (0 erros em 41 arquivos) | 2026-11-24 |
+| Testes | `python -m pytest --cov=app` / `npm run test:coverage` / `playwright test` | 39 passando, 2 pulados (exigem `TEST_DATABASE_URL`, rodam no CI) / 472 passando / e2e com o Chrome do sistema (config temporária fora do repositório): 23 de 27; as 4 falhas são o `404` de `/favicon.ico` no projeto `mobile` (B15) | 2026-11-24 |
+| Cobertura | idem | backend 83,21% (mínimo de 80% exigido); frontend 76,42% de linhas | 2026-11-24 |
+| Build | `npm run build` | PASS sem acesso ao Google Fonts e sem mock (fontes locais); 0 ocorrências de `X-API-Key` em `.next/static` | 2026-11-24 |
+| Vulnerabilidades (audit) | `npm audit` / `pip-audit -r requirements.txt` | frontend prod 0; com dev 9 moderate (`minimatch` via ESLint e `eslint-config-next`, GHSA-g3hv-75wg-m249); backend 0 (`pip-audit`) | 2026-11-24 |
+| CI no GitHub | API do GitHub (`CI`, `CodeQL`) | workflows só por `workflow_dispatch` desde `9201773`; nenhum run de `CI` depois de `6be2f3e` (2026-11-03, `success`) e nenhum disparado neste ciclo. Runs do Dependabot em 2026-11-17 (`next`, `vitest`, `@vitest/coverage-v8`/`eslint`, todos `success`); nenhum run novo até 2026-11-24 | 2026-11-24 |
 
-Observações: os 4 casos e2e que falham localmente são do projeto `mobile` com o Chrome do sistema: um único `404` no console em cada página; o navegador local pede `/favicon.ico`, e o projeto não tem ícone (B15). Desktop passa por completo. No CI, com o Chromium do Playwright, os 27 casos passaram em `33cf992`. Os 4 casos `mobile` voltaram a falhar só por esse motivo em 2026-11-17. O plano ficou desatualizado por 11 dias: `4eaef32` e `eb63817` (2026-10-26) fecharam a maior parte do backlog fora deste ciclo; os itens abaixo foram reconciliados com o código em 2026-11-03. `cost_repository.py` ainda converte `Numeric(14,2)` em `float` (10 chamadas). `metadataBase` agora vem de `NEXT_PUBLIC_SITE_URL`. Sem `LICENSE`. Banco, Redis e Superset não foram iniciados nesta auditoria; o caminho `api`, as migrações e as imagens Docker dependem do CI.
+Observações: os 4 casos e2e que falham localmente são do projeto `mobile` com o Chrome do sistema: um único `404` no console em cada página; o navegador local pede `/favicon.ico`, e o projeto não tem ícone (B15). Desktop passa por completo. No CI, com o Chromium do Playwright, os 27 casos passaram em `33cf992`. Os 4 casos `mobile` voltaram a falhar só por esse motivo em 2026-11-17 e em 2026-11-24. O plano ficou desatualizado por 11 dias: `4eaef32` e `eb63817` (2026-10-26) fecharam a maior parte do backlog fora deste ciclo; os itens abaixo foram reconciliados com o código em 2026-11-03. `cost_repository.py` ainda converte `Numeric(14,2)` em `float` (10 chamadas). `metadataBase` agora vem de `NEXT_PUBLIC_SITE_URL`. Sem `LICENSE`. Banco, Redis e Superset não foram iniciados nesta auditoria; o caminho `api`, as migrações e as imagens Docker dependem do CI.
 
 ## 3. Histórico e trajetória
 
@@ -87,6 +87,9 @@ Itens a pesquisar e reavaliar toda semana (novas versões, bibliotecas, prática
 
 | Data | Item | Fonte | Veredito (adotar / avaliar / descartar) | Motivo |
 | --- | --- | --- | --- | --- |
+| 2026-11-24 | Next.js 16.4.6 segue `latest` (sem release de segurança após 2026-11-09) | https://www.npmjs.com/package/next | monitorar | lock já em 16.4.6 |
+| 2026-11-24 | FastAPI 0.165.0 (requirements em 0.162.0) | https://fastapi.tiangolo.com/release-notes/ | avaliar | minors sem aviso no `pip-audit`; aceitar via Dependabot com CI disparado pelo dono |
+| 2026-11-24 | Playwright 1.65.1, Vitest 5.1.1, ESLint 10.15.0 (locks em 1.64.1, 5.0.5, 10.13.0) | https://playwright.dev/docs/release-notes | avaliar | minors; o Dependabot já abriu PRs de `vitest` e `eslint` em 2026-11-17; os moderados de `minimatch` em dev persistem |
 | 2026-11-17 | Next.js 16.4.5/16.4.6: release de segurança de 2026-11-03 (GHSA-mfr8-8qww-v76h e outros 6 avisos) | https://nextjs.org/blog/november-2026-security-release | adotado | O3; o projeto não usa `use cache`/`unstable_cache`, mas o `npm audit --omit=dev` acusava `next` 16.4.3; patch na mesma minor (`05f6087`) |
 | 2026-11-17 | FastAPI 0.163.1 e Starlette 1.10.0 (lock em 0.162.0 e 1.8.0) | https://fastapi.tiangolo.com/release-notes/ | avaliar | minor sem aviso no `pip-audit`; aceitar via Dependabot com CI disparado pelo dono |
 | 2026-11-17 | ESLint 10.15.0 (exige `minimatch` ^11.0.5) | https://eslint.org/blog/ | avaliar | resolveria parte de GHSA-g3hv-75wg-m249 só em dev; `eslint-config-next` ainda traz `minimatch` 3.x por plugins |
@@ -134,3 +137,4 @@ Itens a pesquisar e reavaliar toda semana (novas versões, bibliotecas, prática
 | 2026-11-03 | Suíte completa em backend e frontend, e2e parcial; plano reconciliado com `4eaef32` e `eb63817` | `82b543f` fontes locais; `bd6c3c2` anomalias no aviso da demo; `9e7b4db` piso de cobertura; `f54b47c` CSV de variação | testes 15 → 39 backend e 471 frontend; cobertura backend 83,16%; prod sem vulnerabilidades; build sem rede de fontes | B15, B12 (mypy), B6 aguarda o dono |
 | 2026-11-10 | Ruff, mypy, pytest com cobertura, `pip-audit`, lint, typecheck, Vitest com cobertura, build e audit; e2e não verificado; CI só sob demanda (não disparado); nenhuma feature (só B12 no objetivo ativo O5; demais itens aguardam o dono) | `9047381` mypy no backend e no CI | mypy 33 → 0 erros; cobertura backend 83,16% → 83,21%; dev audit 15 → 10 moderate (sem mudança de dependência do frontend) | B6 aguarda o dono; B15 depende da decisão sobre O6 |
 | 2026-11-17 | Ruff, mypy, pytest com cobertura, `pip-audit`, lint, typecheck, Vitest com cobertura, build, audit e e2e com o Chrome do sistema; CI só sob demanda (não disparado); backlog sem item elegível (B6 e B14 aguardam o dono; B13 e B15 em objetivo monitorado) | `05f6087` `next` 16.4.6 (GHSA-mfr8-8qww-v76h); `cab1b5c` F5 parcial: valor esperado e excesso nas anomalias | testes frontend 471 → 472; cobertura frontend 76,38% → 76,42%; prod audit 1 → 0 moderate; dev audit 10 → 9 moderate | B6 e B14 aguardam o dono; F5 completa depende de decisão |
+| 2026-11-24 | Ruff, mypy, pytest com cobertura, `pip-audit`, lint, typecheck, Vitest com cobertura, build, audit e e2e com o Chrome do sistema; CI só sob demanda (não disparado); backlog sem item elegível (B6/B14 aguardam o dono; B13/B15 em objetivo monitorado); nenhuma feature (F1 e o restante de F5 exigem endpoint novo e mudança no snapshot da demo, risco médio) | — | sem mudança: backend 39 testes, 83,21%; frontend 472 testes, 76,42%; prod audit 0; dev 9 moderate; e2e 23/27 (mesmas 4 falhas de favicon) | B6 e B14 aguardam o dono; decidir B15/O6 |
