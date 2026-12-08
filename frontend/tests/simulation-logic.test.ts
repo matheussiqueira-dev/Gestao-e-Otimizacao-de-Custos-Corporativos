@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildBudgetVarianceCsv, buildSimulationCsv, escapeCsvCell } from "@/features/simulations/csv";
+import { buildAnomaliesCsv, buildBudgetVarianceCsv, buildSimulationCsv, escapeCsvCell } from "@/features/simulations/csv";
 import {
   buildComparisonScenarios,
   buildTemplateCuts,
@@ -123,5 +123,30 @@ describe("budget variance CSV", () => {
       '"\'=Operacoes";"100";"130";"30";"30";"over_budget"',
       '"Total";"300";"330";"30";"";""'
     ]);
+  });
+});
+
+describe("anomalies CSV", () => {
+  it("exports expected value, excess and z-score with neutralized names", () => {
+    const csv = buildAnomaliesCsv({
+      period_start: "2025-01-01",
+      period_end: "2025-12-31",
+      threshold_z: 2,
+      items: [
+        { month: "2025-11-01", cost_center: "@Marketing", category: "Viagens", amount: 1750, baseline_mean: 1000, baseline_std: 250, z_score: 3 },
+        { month: "2025-10-01", cost_center: "Operações", category: "Energia", amount: 300, baseline_mean: 0, baseline_std: 0, z_score: 4.5 }
+      ]
+    });
+
+    expect(csv.split("\n")).toEqual([
+      '"Mês";"Centro";"Categoria";"Valor";"Esperado";"Excesso";"Excesso%";"Desvio padrão";"Z-score"',
+      '"2025-11-01";"\'@Marketing";"Viagens";"1750";"1000";"750";"75";"250";"3"',
+      '"2025-10-01";"Operações";"Energia";"300";"0";"300";"";"0";"4.5"'
+    ]);
+  });
+
+  it("exports only the header when there are no anomalies", () => {
+    const csv = buildAnomaliesCsv({ period_start: "2025-01-01", period_end: "2025-01-31", threshold_z: 2, items: [] });
+    expect(csv).toBe('"Mês";"Centro";"Categoria";"Valor";"Esperado";"Excesso";"Excesso%";"Desvio padrão";"Z-score"');
   });
 });

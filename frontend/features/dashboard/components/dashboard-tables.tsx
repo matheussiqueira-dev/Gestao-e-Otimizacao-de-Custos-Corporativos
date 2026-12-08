@@ -1,5 +1,5 @@
 import { EmptyState, Panel } from "@/components/ui";
-import { buildBudgetVarianceCsv, downloadCsv } from "@/features/simulations/csv";
+import { buildAnomaliesCsv, buildBudgetVarianceCsv, downloadCsv } from "@/features/simulations/csv";
 import { explainAnomaly } from "@/features/dashboard/metrics";
 import { formatCompactPercent, formatCurrency, formatMonthLabel } from "@/lib/format";
 import type { AnomalyDetectionResponse, BudgetVarianceResponse, QuickWinsResponse, WasteRankingResponse } from "@/lib/types";
@@ -123,7 +123,21 @@ export function BudgetVarianceTable({ budget, dimensionFiltered, explainingCente
 
 export function AnomaliesTable({ anomalies }: { anomalies: AnomalyDetectionResponse }) {
   return (
-    <Panel title="Anomalias de custo" subtitle="Eventos com z-score acima do limiar estatístico monitorado.">
+    <Panel
+      title="Anomalias de custo"
+      subtitle="Eventos com z-score acima do limiar estatístico monitorado."
+      actions={
+        anomalies.items.length > 0 && (
+          <button
+            className="button"
+            type="button"
+            onClick={() => downloadCsv(`anomalias-${anomalies.period_start}-${anomalies.period_end}.csv`, buildAnomaliesCsv(anomalies))}
+          >
+            Exportar CSV
+          </button>
+        )
+      }
+    >
       {anomalies.items.length > 0 ? (
         <div className="table-shell" role="region" aria-label="Tabela de anomalias de custo" tabIndex={0}>
           <table>

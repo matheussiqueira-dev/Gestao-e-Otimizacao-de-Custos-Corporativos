@@ -1,4 +1,5 @@
-import type { BudgetVarianceResponse, SimulationResponse } from "@/lib/types";
+import { explainAnomaly } from "@/features/dashboard/metrics";
+import type { AnomalyDetectionResponse, BudgetVarianceResponse, SimulationResponse } from "@/lib/types";
 
 // Spreadsheet apps execute cells starting with these characters as formulas.
 const FORMULA_TRIGGERS = /^[=+\-@\t\r]/;
@@ -33,6 +34,27 @@ export function buildBudgetVarianceCsv(budget: BudgetVarianceResponse): string {
   ]);
   const totals = ["Total", budget.total_planned, budget.total_actual, budget.total_variance, "", ""];
   return [header, ...rows, totals].map((row) => row.map(escapeCsvCell).join(";")).join("\n");
+}
+
+/** One row per anomaly with the expected value and excess used by the dashboard table. */
+export function buildAnomaliesCsv(anomalies: AnomalyDetectionResponse): string {
+  const header = ["Mês", "Centro", "Categoria", "Valor", "Esperado", "Excesso", "Excesso%", "Desvio padrão", "Z-score"];
+  const rows = anomalies.items.map((item) => {
+    const explanation = explainAnomaly(item);
+    const excessPercent = explanation.excessPercent === null ? "" : Math.round(explanation.excessPercent * 100) / 100;
+    return [
+      item.month,
+      item.cost_center,
+      item.category,
+      item.amount,
+      explanation.expected,
+      explanation.excess,
+      excessPercent,
+      item.baseline_std,
+      item.z_score
+    ];
+  });
+  return [header, ...rows].map((row) => row.map(escapeCsvCell).join(";")).join("\n");
 }
 
 export function downloadCsv(filename: string, csv: string) {
