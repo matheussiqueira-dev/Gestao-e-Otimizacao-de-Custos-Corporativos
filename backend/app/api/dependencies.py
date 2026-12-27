@@ -1,14 +1,12 @@
 from datetime import date
-from functools import lru_cache
 
 from fastapi import Depends, HTTPException, Request, status
 
-from app.core.config import get_settings
 from app.core.security import ApiKeyAuthorizer, ApiPrincipal
 from app.schemas.costs import CostFilters, DimensionScope
+from app.schemas.limits import MAX_LIST_ITEMS
 
 VALID_GROUPS: set[str] = {"month", "cost_center", "project", "category"}
-MAX_FILTER_IDS = 200
 
 
 def validate_date_range(start_date: date, end_date: date) -> None:
@@ -20,10 +18,10 @@ def _normalize_id_list(values: list[int] | None) -> list[int]:
     if not values:
         return []
     unique_values = sorted(set(values))
-    if len(unique_values) > MAX_FILTER_IDS:
+    if len(unique_values) > MAX_LIST_ITEMS:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Maximum number of ids per filter is {MAX_FILTER_IDS}",
+            detail=f"Maximum number of ids per filter is {MAX_LIST_ITEMS}",
         )
     return unique_values
 
@@ -68,9 +66,9 @@ def validate_group_by(group_by: list[str]) -> list[str]:
     return list(dict.fromkeys(group_by))
 
 
-@lru_cache
-def get_api_authorizer() -> ApiKeyAuthorizer:
-    return ApiKeyAuthorizer(get_settings())
+def get_api_authorizer(request: Request) -> ApiKeyAuthorizer:
+    authorizer: ApiKeyAuthorizer = request.app.state.api_authorizer
+    return authorizer
 
 
 def require_api_key(

@@ -2,7 +2,8 @@ import { explainAnomaly } from "@/features/dashboard/metrics";
 import type { AnomalyDetectionResponse, BudgetVarianceResponse, SimulationResponse } from "@/lib/types";
 
 // Spreadsheet apps execute cells starting with these characters as formulas.
-const FORMULA_TRIGGERS = /^[=+\-@\t\r]/;
+// Leading whitespace and the full-width variants are also covered.
+const FORMULA_TRIGGERS = /^(?:[\t\r\n]|\s*[=+\-@＝＋－＠])/;
 
 /** Quotes a cell and neutralizes formula injection for text values (CWE-1236). */
 export function escapeCsvCell(value: string | number): string {

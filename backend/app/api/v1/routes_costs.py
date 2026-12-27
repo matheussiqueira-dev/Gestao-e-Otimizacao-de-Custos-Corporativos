@@ -1,4 +1,3 @@
-from datetime import date
 from typing import Any, cast
 
 from fastapi import APIRouter, Depends, Query
@@ -10,6 +9,7 @@ from app.db.session import get_db
 from app.repositories import AggregationDimension, CostRepository
 from app.schemas.common import ErrorResponse
 from app.schemas.costs import CostAggregateResponse, CostDateRange, CostOverviewResponse, DimensionItem
+from app.schemas.limits import EntityId, RequiredDateQuery
 from app.services import CostService
 
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
@@ -24,30 +24,30 @@ router = APIRouter(tags=["costs"])
 
 @router.get("/costs/aggregate", response_model=CostAggregateResponse, responses=ERROR_RESPONSES)
 def get_aggregated_costs(
-    start_date: date = Query(...),
-    end_date: date = Query(...),
+    start_date: RequiredDateQuery,
+    end_date: RequiredDateQuery,
     group_by: list[str] = Query(default=["month"]),
-    cost_center_ids: list[int] | None = Query(default=None),
-    project_ids: list[int] | None = Query(default=None),
-    category_ids: list[int] | None = Query(default=None),
+    cost_center_ids: list[EntityId] | None = Query(default=None),
+    project_ids: list[EntityId] | None = Query(default=None),
+    category_ids: list[EntityId] | None = Query(default=None),
     db: Session = Depends(get_db),
     _auth=Depends(require_scope("costs:read")),
 ) -> CostAggregateResponse | dict:
-    validate_group_by(group_by)
+    dimensions = validate_group_by(group_by)
 
     filters = build_cost_filters(start_date, end_date, cost_center_ids, project_ids, category_ids)
     key = cache.build_key(
         "costs:aggregate",
         start_date=start_date.isoformat(),
         end_date=end_date.isoformat(),
-        group_by=group_by,
+        group_by=dimensions,
         cost_center_ids=filters.cost_center_ids,
         project_ids=filters.project_ids,
         category_ids=filters.category_ids,
     )
 
     def loader() -> dict:
-        valid_group_by = cast(list[AggregationDimension], group_by)
+        valid_group_by = cast(list[AggregationDimension], dimensions)
         service = CostService(CostRepository(db))
         response = service.aggregate_costs(filters, group_by=valid_group_by)
         return response.model_dump(mode="json")
@@ -57,11 +57,11 @@ def get_aggregated_costs(
 
 @router.get("/costs/overview", response_model=CostOverviewResponse, responses=ERROR_RESPONSES)
 def get_cost_overview(
-    start_date: date = Query(...),
-    end_date: date = Query(...),
-    cost_center_ids: list[int] | None = Query(default=None),
-    project_ids: list[int] | None = Query(default=None),
-    category_ids: list[int] | None = Query(default=None),
+    start_date: RequiredDateQuery,
+    end_date: RequiredDateQuery,
+    cost_center_ids: list[EntityId] | None = Query(default=None),
+    project_ids: list[EntityId] | None = Query(default=None),
+    category_ids: list[EntityId] | None = Query(default=None),
     db: Session = Depends(get_db),
     _auth=Depends(require_scope("costs:read")),
 ) -> CostOverviewResponse | dict:

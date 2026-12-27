@@ -2,54 +2,44 @@ import logging
 from collections.abc import Sequence
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.encoders import jsonable_encoder
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
 
 from app.api import api_router
-from app.api.dependencies import get_api_authorizer
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.exceptions import AppError
 from app.core.middleware import configure_middleware
-from app.core.observability import configure_logging, request_id_ctx
+from app.core.observability import configure_logging, loggable_path, request_id_ctx
+from app.core.security import ApiKeyAuthorizer
 from app.schemas.common import ErrorResponse
 
-settings = get_settings()
-configure_logging(settings.log_level)
-# Load the API keys now: an invalid configuration must stop the startup, not the first request.
-get_api_authorizer()
-
-app = FastAPI(
-    title=settings.app_name,
-    version=settings.app_version,
-    description="Plataforma de inteligência de custos com simulações, anomalias e ranking de desperdício.",
-)
-
-configure_middleware(app, settings)
-
-app.include_router(api_router, prefix=settings.api_v1_prefix)
+MAX_VALIDATION_ISSUES = 20
 
 
 def _serialize_validation_errors(errors: Sequence[Any]) -> list[Any]:
-    """Make validation errors JSON-safe.
+    """First issues of a validation error, JSON-safe and without the received input.
 
-    Errors raised by model validators carry the original exception in ``ctx``
-    (e.g. ``{"error": ValueError(...)}``), which cannot be serialized as-is.
+    Echoing ``input`` would multiply the size of a hostile body and repeat its
+    content. Errors raised by model validators carry the original exception in
+    ``ctx`` (e.g. ``{"error": ValueError(...)}``), so its values become strings.
     """
-    serialized: list[Any] = []
-    for error in errors:
-        item = dict(error)
-        if isinstance(item.get("ctx"), dict):
-            item["ctx"] = {key: str(value) if isinstance(value, Exception) else value for key, value in item["ctx"].items()}
-        serialized.append(item)
-    return jsonable_encoder(serialized)
+    return [
+        {
+            "loc": list(error["loc"]),
+            "msg": error["msg"],
+            "type": error["type"],
+            **({"ctx": {key: str(value) for key, value in error["ctx"].items()}} if isinstance(error.get("ctx"), dict) else {}),
+        }
+        for error in errors[:MAX_VALIDATION_ISSUES]
+    ]
 
 
-@app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     logger = logging.getLogger("app.validation")
-    logger.warning("Validation error on %s: %s", request.url.path, exc.errors())
+    issues = [(".".join(str(part) for part in error["loc"][:2]), error["type"]) for error in exc.errors()[:MAX_VALIDATION_ISSUES]]
+    logger.warning("Validation error on %s: %s", loggable_path(request), issues)
     request_id = getattr(request.state, "request_id", request_id_ctx.get("-"))
     detail = _serialize_validation_errors(exc.errors())
     return JSONResponse(
@@ -58,7 +48,6 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     )
 
 
-@app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
     request_id = getattr(request.state, "request_id", request_id_ctx.get("-"))
     detail = exc.detail if isinstance(exc.detail, str) else str(exc.detail)
@@ -69,10 +58,9 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
     )
 
 
-@app.exception_handler(AppError)
 async def app_exception_handler(request: Request, exc: AppError) -> JSONResponse:
     logger = logging.getLogger("app.domain")
-    logger.warning("Application error on %s: %s", request.url.path, exc.message)
+    logger.warning("Application error on %s: %s", loggable_path(request), exc.message)
     request_id = getattr(request.state, "request_id", request_id_ctx.get("-"))
     return JSONResponse(
         status_code=exc.status_code,
@@ -85,7 +73,6 @@ async def app_exception_handler(request: Request, exc: AppError) -> JSONResponse
     )
 
 
-@app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     logger = logging.getLogger("app.error")
     logger.exception("Unhandled application error: %s", exc)
@@ -96,6 +83,33 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     )
 
 
-@app.get("/health")
-def healthcheck() -> dict[str, str]:
-    return {"status": "ok", "version": settings.app_version, "environment": settings.environment}
+def create_app(settings: Settings) -> FastAPI:
+    # The API description is a development aid: production serves only the routes.
+    docs: dict[str, Any] = {"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.is_production else {}
+    application = FastAPI(
+        title=settings.app_name,
+        version=settings.app_version,
+        description="Plataforma de inteligência de custos com simulações, anomalias e ranking de desperdício.",
+        **docs,
+    )
+    # Load the API keys now: an invalid configuration must stop the startup, not the first request.
+    authorizer = ApiKeyAuthorizer(settings)
+    application.state.api_authorizer = authorizer
+    configure_middleware(application, settings, authorizer)
+    application.include_router(api_router, prefix=settings.api_v1_prefix)
+
+    application.add_exception_handler(RequestValidationError, validation_exception_handler)  # type: ignore[arg-type]
+    application.add_exception_handler(HTTPException, http_exception_handler)  # type: ignore[arg-type]
+    application.add_exception_handler(AppError, app_exception_handler)  # type: ignore[arg-type]
+    application.add_exception_handler(Exception, unhandled_exception_handler)
+
+    @application.get("/health")
+    def healthcheck() -> dict[str, str]:
+        return {"status": "ok", "version": settings.app_version}
+
+    return application
+
+
+settings = get_settings()
+configure_logging(settings.log_level)
+app = create_app(settings)

@@ -1,3 +1,4 @@
+import { isIsoDate } from "@/lib/server/demo/dates";
 import { SimulationCutCategory, SimulationCutCenter } from "@/lib/types";
 
 const STORAGE_KEY = "costintel.saved-scenarios";
@@ -19,6 +20,16 @@ function isBrowser() {
   return typeof window !== "undefined";
 }
 
+function isCutList(value: unknown, idField: "cost_center_id" | "category_id"): boolean {
+  return (
+    Array.isArray(value) &&
+    value.every((item: unknown) => {
+      const cut = (item ?? {}) as Record<string, unknown>;
+      return Number.isInteger(cut[idField]) && Number.isFinite(cut.percent_cut) && Number.isFinite(cut.absolute_cut);
+    })
+  );
+}
+
 function isSavedScenario(value: unknown): value is SavedScenario {
   if (!value || typeof value !== "object") {
     return false;
@@ -27,10 +38,14 @@ function isSavedScenario(value: unknown): value is SavedScenario {
   return (
     typeof item.id === "string" &&
     typeof item.name === "string" &&
+    item.name.length <= SCENARIO_NAME_MAX_LENGTH &&
+    typeof item.createdAt === "string" &&
     typeof item.startDate === "string" &&
+    isIsoDate(item.startDate) &&
     typeof item.endDate === "string" &&
-    Array.isArray(item.centerCuts) &&
-    Array.isArray(item.categoryCuts)
+    isIsoDate(item.endDate) &&
+    isCutList(item.centerCuts, "cost_center_id") &&
+    isCutList(item.categoryCuts, "category_id")
   );
 }
 

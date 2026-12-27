@@ -29,7 +29,18 @@ def test_production_rejects_dev_api_key() -> None:
         )
 
 
-def test_production_accepts_custom_key() -> None:
-    settings = Settings(_env_file=None, environment="production", auth_enabled=True, api_key_value="strong-key")
+def test_production_rejects_dev_database_password() -> None:
+    with pytest.raises(ValidationError, match="database password"):
+        Settings(_env_file=None, environment="production", auth_enabled=True, api_key_value="strong-key")
+
+
+def test_production_accepts_custom_credentials() -> None:
+    settings = Settings(
+        _env_file=None,
+        environment="production",
+        auth_enabled=True,
+        api_key_value="strong-key",
+        database_url="postgresql+psycopg://app:strong-password@db/costintel",
+    )
 
     assert settings.auth_enabled is True

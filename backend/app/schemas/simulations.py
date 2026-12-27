@@ -1,25 +1,27 @@
 from datetime import date
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from app.schemas.limits import MAX_AMOUNT, MAX_LIST_ITEMS, CalendarDate, EntityId
 
 
 class CutByCenter(BaseModel):
-    cost_center_id: int
+    cost_center_id: EntityId
     percent_cut: float = Field(default=0, ge=0, le=100)
-    absolute_cut: float = Field(default=0, ge=0)
+    absolute_cut: float = Field(default=0, ge=0, le=MAX_AMOUNT)
 
 
 class CutByCategory(BaseModel):
-    category_id: int
+    category_id: EntityId
     percent_cut: float = Field(default=0, ge=0, le=100)
-    absolute_cut: float = Field(default=0, ge=0)
+    absolute_cut: float = Field(default=0, ge=0, le=MAX_AMOUNT)
 
 
 class SimulationRequest(BaseModel):
-    start_date: date
-    end_date: date
-    center_cuts: list[CutByCenter] = Field(default_factory=list)
-    category_cuts: list[CutByCategory] = Field(default_factory=list)
+    start_date: CalendarDate
+    end_date: CalendarDate
+    center_cuts: list[CutByCenter] = Field(default_factory=list, max_length=MAX_LIST_ITEMS)
+    category_cuts: list[CutByCategory] = Field(default_factory=list, max_length=MAX_LIST_ITEMS)
 
     @model_validator(mode="after")
     def validate_cuts(self) -> "SimulationRequest":
@@ -43,8 +45,16 @@ class SimulationRequest(BaseModel):
 
 class SimulationScenarioInput(BaseModel):
     scenario_name: str = Field(min_length=3, max_length=80)
-    center_cuts: list[CutByCenter] = Field(default_factory=list)
-    category_cuts: list[CutByCategory] = Field(default_factory=list)
+    center_cuts: list[CutByCenter] = Field(default_factory=list, max_length=MAX_LIST_ITEMS)
+    category_cuts: list[CutByCategory] = Field(default_factory=list, max_length=MAX_LIST_ITEMS)
+
+    @field_validator("scenario_name", mode="before")
+    @classmethod
+    def reject_lone_surrogates(cls, value: object) -> object:
+        # JSON escapes such as "\\ud800" decode to text that cannot be encoded back.
+        if isinstance(value, str) and any("\ud800" <= char <= "\udfff" for char in value):
+            raise ValueError("scenario_name must be valid Unicode text")
+        return value
 
     @model_validator(mode="after")
     def validate_scenario(self) -> "SimulationScenarioInput":
@@ -64,8 +74,8 @@ class SimulationScenarioInput(BaseModel):
 
 
 class SimulationComparisonRequest(BaseModel):
-    start_date: date
-    end_date: date
+    start_date: CalendarDate
+    end_date: CalendarDate
     scenarios: list[SimulationScenarioInput] = Field(min_length=2, max_length=10)
 
     @model_validator(mode="after")
@@ -113,12 +123,12 @@ class SimulationComparisonResponse(BaseModel):
 
 
 class GoalSeekRequest(BaseModel):
-    start_date: date
-    end_date: date
-    target_savings: float = Field(gt=0)
+    start_date: CalendarDate
+    end_date: CalendarDate
+    target_savings: float = Field(gt=0, le=MAX_AMOUNT)
     max_cut_percent: float = Field(default=20, ge=1, le=60)
-    cost_center_ids: list[int] = Field(default_factory=list, max_length=200)
-    protected_category_ids: list[int] = Field(default_factory=list, max_length=200)
+    cost_center_ids: list[EntityId] = Field(default_factory=list, max_length=MAX_LIST_ITEMS)
+    protected_category_ids: list[EntityId] = Field(default_factory=list, max_length=MAX_LIST_ITEMS)
 
     @model_validator(mode="after")
     def validate_request(self) -> "GoalSeekRequest":

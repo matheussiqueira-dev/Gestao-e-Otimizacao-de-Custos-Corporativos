@@ -54828,6 +54828,1692 @@
    "body": {
     "code": "validation_error"
    }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "path": "/costs/aggregate",
+    "query": {
+     "start_date": "2025-01-01",
+     "end_date": "2025-12-31",
+     "group_by": [
+      "month",
+      "month"
+     ]
+    }
+   },
+   "status": 200,
+   "body": {
+    "group_by": [
+     "month"
+    ],
+    "total_amount": 27944602.25,
+    "items": [
+     {
+      "month": "2025-01-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2076310.0
+     },
+     {
+      "month": "2025-02-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2113683.58
+     },
+     {
+      "month": "2025-03-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2151057.16
+     },
+     {
+      "month": "2025-04-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2188430.74
+     },
+     {
+      "month": "2025-05-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2225804.32
+     },
+     {
+      "month": "2025-06-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2263177.9
+     },
+     {
+      "month": "2025-07-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2300551.48
+     },
+     {
+      "month": "2025-08-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2337925.06
+     },
+     {
+      "month": "2025-09-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2497950.77
+     },
+     {
+      "month": "2025-10-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2537254.19
+     },
+     {
+      "month": "2025-11-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2636596.01
+     },
+     {
+      "month": "2025-12-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2615861.04
+     }
+    ]
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "path": "/costs/overview",
+    "query": {
+     "start_date": "2000-01-01",
+     "end_date": "2099-12-31"
+    }
+   },
+   "status": 200,
+   "body": {
+    "total_cost": 30128125.65,
+    "monthly_average": 25106.77,
+    "period_start": "2000-01-01",
+    "period_end": "2099-12-31",
+    "trend": [
+     {
+      "month": "2025-01-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2076310.0
+     },
+     {
+      "month": "2025-02-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2113683.58
+     },
+     {
+      "month": "2025-03-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2151057.16
+     },
+     {
+      "month": "2025-04-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2188430.74
+     },
+     {
+      "month": "2025-05-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2225804.32
+     },
+     {
+      "month": "2025-06-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2263177.9
+     },
+     {
+      "month": "2025-07-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2300551.48
+     },
+     {
+      "month": "2025-08-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2337925.06
+     },
+     {
+      "month": "2025-09-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2497950.77
+     },
+     {
+      "month": "2025-10-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2537254.19
+     },
+     {
+      "month": "2025-11-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2636596.01
+     },
+     {
+      "month": "2025-12-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2615861.04
+     },
+     {
+      "month": "2026-01-01",
+      "cost_center": null,
+      "project": null,
+      "category": null,
+      "total_amount": 2183523.4
+     }
+    ],
+    "by_cost_center": [
+     {
+      "month": null,
+      "cost_center": "Administrativo",
+      "project": null,
+      "category": null,
+      "total_amount": 3990091.24
+     },
+     {
+      "month": null,
+      "cost_center": "Marketing",
+      "project": null,
+      "category": null,
+      "total_amount": 5685722.28
+     },
+     {
+      "month": null,
+      "cost_center": "Operacoes",
+      "project": null,
+      "category": null,
+      "total_amount": 9060199.41
+     },
+     {
+      "month": null,
+      "cost_center": "Recursos Humanos",
+      "project": null,
+      "category": null,
+      "total_amount": 4887624.12
+     },
+     {
+      "month": null,
+      "cost_center": "Tecnologia",
+      "project": null,
+      "category": null,
+      "total_amount": 6504488.6
+     }
+    ],
+    "by_category": [
+     {
+      "month": null,
+      "cost_center": null,
+      "project": null,
+      "category": "Energia",
+      "total_amount": 5567618.4
+     },
+     {
+      "month": null,
+      "cost_center": null,
+      "project": null,
+      "category": "Folha Salarial",
+      "total_amount": 7050643.01
+     },
+     {
+      "month": null,
+      "cost_center": null,
+      "project": null,
+      "category": "Licencas e Software",
+      "total_amount": 6487250.18
+     },
+     {
+      "month": null,
+      "cost_center": null,
+      "project": null,
+      "category": "Logistica",
+      "total_amount": 5850969.68
+     },
+     {
+      "month": null,
+      "cost_center": null,
+      "project": null,
+      "category": "Viagens",
+      "total_amount": 5171644.38
+     }
+    ]
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "path": "/budgets/variance/drivers",
+    "query": {
+     "start_date": "2000-01-01",
+     "end_date": "2099-12-31"
+    }
+   },
+   "status": 200,
+   "body": {
+    "period_start": "2000-01-01",
+    "period_end": "2099-12-31",
+    "cost_center_ids": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "cost_centers": [
+     "Operacoes",
+     "Tecnologia",
+     "Marketing",
+     "Recursos Humanos",
+     "Administrativo"
+    ],
+    "planned_amount": 46335600.0,
+    "actual_amount": 30128125.65,
+    "variance_amount": -16207474.35,
+    "variance_percent": -34.98,
+    "allocation_basis": "current_mix",
+    "basis_period_start": null,
+    "basis_period_end": null,
+    "by_category": [
+     {
+      "category_id": 4,
+      "category": "Folha Salarial",
+      "allocated_budget": 10843547.92,
+      "actual_amount": 7050643.01,
+      "variance_amount": -3792904.91,
+      "share_of_variance": 23.4
+     },
+     {
+      "category_id": 5,
+      "category": "Licencas e Software",
+      "allocated_budget": 9977077.0,
+      "actual_amount": 6487250.18,
+      "variance_amount": -3489826.82,
+      "share_of_variance": 21.53
+     },
+     {
+      "category_id": 6,
+      "category": "Logistica",
+      "allocated_budget": 8998508.37,
+      "actual_amount": 5850969.68,
+      "variance_amount": -3147538.69,
+      "share_of_variance": 19.42
+     },
+     {
+      "category_id": 7,
+      "category": "Energia",
+      "allocated_budget": 8562727.8,
+      "actual_amount": 5567618.4,
+      "variance_amount": -2995109.4,
+      "share_of_variance": 18.48
+     },
+     {
+      "category_id": 8,
+      "category": "Viagens",
+      "allocated_budget": 7953738.91,
+      "actual_amount": 5171644.38,
+      "variance_amount": -2782094.53,
+      "share_of_variance": 17.17
+     }
+    ],
+    "by_month": [
+     {
+      "month": "2025-01-01",
+      "planned_amount": 1830000.0,
+      "actual_amount": 2076310.0,
+      "variance_amount": 246310.0
+     },
+     {
+      "month": "2025-02-01",
+      "planned_amount": 1848300.0,
+      "actual_amount": 2113683.58,
+      "variance_amount": 265383.58
+     },
+     {
+      "month": "2025-03-01",
+      "planned_amount": 1866600.0,
+      "actual_amount": 2151057.16,
+      "variance_amount": 284457.16
+     },
+     {
+      "month": "2025-04-01",
+      "planned_amount": 1884900.0,
+      "actual_amount": 2188430.74,
+      "variance_amount": 303530.74
+     },
+     {
+      "month": "2025-05-01",
+      "planned_amount": 1903200.0,
+      "actual_amount": 2225804.32,
+      "variance_amount": 322604.32
+     },
+     {
+      "month": "2025-06-01",
+      "planned_amount": 1921500.0,
+      "actual_amount": 2263177.9,
+      "variance_amount": 341677.9
+     },
+     {
+      "month": "2025-07-01",
+      "planned_amount": 1939800.0,
+      "actual_amount": 2300551.48,
+      "variance_amount": 360751.48
+     },
+     {
+      "month": "2025-08-01",
+      "planned_amount": 1958100.0,
+      "actual_amount": 2337925.06,
+      "variance_amount": 379825.06
+     },
+     {
+      "month": "2025-09-01",
+      "planned_amount": 1976400.0,
+      "actual_amount": 2497950.77,
+      "variance_amount": 521550.77
+     },
+     {
+      "month": "2025-10-01",
+      "planned_amount": 1994700.0,
+      "actual_amount": 2537254.19,
+      "variance_amount": 542554.19
+     },
+     {
+      "month": "2025-11-01",
+      "planned_amount": 2013000.0,
+      "actual_amount": 2636596.01,
+      "variance_amount": 623596.01
+     },
+     {
+      "month": "2025-12-01",
+      "planned_amount": 2031300.0,
+      "actual_amount": 2615861.04,
+      "variance_amount": 584561.04
+     },
+     {
+      "month": "2026-01-01",
+      "planned_amount": 1830000.0,
+      "actual_amount": 2183523.4,
+      "variance_amount": 353523.4
+     },
+     {
+      "month": "2026-02-01",
+      "planned_amount": 1848300.0,
+      "actual_amount": 0.0,
+      "variance_amount": -1848300.0
+     },
+     {
+      "month": "2026-03-01",
+      "planned_amount": 1866600.0,
+      "actual_amount": 0.0,
+      "variance_amount": -1866600.0
+     },
+     {
+      "month": "2026-04-01",
+      "planned_amount": 1884900.0,
+      "actual_amount": 0.0,
+      "variance_amount": -1884900.0
+     },
+     {
+      "month": "2026-05-01",
+      "planned_amount": 1903200.0,
+      "actual_amount": 0.0,
+      "variance_amount": -1903200.0
+     },
+     {
+      "month": "2026-06-01",
+      "planned_amount": 1921500.0,
+      "actual_amount": 0.0,
+      "variance_amount": -1921500.0
+     },
+     {
+      "month": "2026-07-01",
+      "planned_amount": 1939800.0,
+      "actual_amount": 0.0,
+      "variance_amount": -1939800.0
+     },
+     {
+      "month": "2026-08-01",
+      "planned_amount": 1958100.0,
+      "actual_amount": 0.0,
+      "variance_amount": -1958100.0
+     },
+     {
+      "month": "2026-09-01",
+      "planned_amount": 1976400.0,
+      "actual_amount": 0.0,
+      "variance_amount": -1976400.0
+     },
+     {
+      "month": "2026-10-01",
+      "planned_amount": 1994700.0,
+      "actual_amount": 0.0,
+      "variance_amount": -1994700.0
+     },
+     {
+      "month": "2026-11-01",
+      "planned_amount": 2013000.0,
+      "actual_amount": 0.0,
+      "variance_amount": -2013000.0
+     },
+     {
+      "month": "2026-12-01",
+      "planned_amount": 2031300.0,
+      "actual_amount": 0.0,
+      "variance_amount": -2031300.0
+     }
+    ]
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "path": "/forecast/closing",
+    "query": {
+     "as_of": "2099-12-31"
+    }
+   },
+   "status": 200,
+   "body": {
+    "year": 2099,
+    "as_of_month": "2099-12-01",
+    "budget_comparable": true,
+    "method": "damped_holt_by_cost_center",
+    "months": [
+     {
+      "month": "2099-01-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2099-02-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2099-03-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2099-04-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2099-05-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2099-06-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2099-07-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2099-08-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2099-09-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2099-10-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2099-11-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2099-12-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     }
+    ],
+    "actual_to_date": 0.0,
+    "forecast_remaining": 0.0,
+    "projected_total": 0.0,
+    "projected_lower": 0.0,
+    "projected_upper": 0.0,
+    "budget_total": 0.0,
+    "budget_to_date": 0.0,
+    "projected_variance": null,
+    "projected_variance_percent": null,
+    "by_cost_center": []
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "path": "/forecast/closing",
+    "query": {
+     "as_of": "2000-01-01"
+    }
+   },
+   "status": 200,
+   "body": {
+    "year": 2000,
+    "as_of_month": "2000-01-01",
+    "budget_comparable": true,
+    "method": "damped_holt_by_cost_center",
+    "months": [
+     {
+      "month": "2000-01-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2000-02-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2000-03-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2000-04-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2000-05-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2000-06-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2000-07-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2000-08-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2000-09-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2000-10-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2000-11-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     },
+     {
+      "month": "2000-12-01",
+      "actual": null,
+      "forecast": null,
+      "lower": null,
+      "upper": null,
+      "budget": null
+     }
+    ],
+    "actual_to_date": 0.0,
+    "forecast_remaining": 0.0,
+    "projected_total": 0.0,
+    "projected_lower": 0.0,
+    "projected_upper": 0.0,
+    "budget_total": 0.0,
+    "budget_to_date": 0.0,
+    "projected_variance": null,
+    "projected_variance_percent": null,
+    "by_cost_center": []
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "path": "/forecast/closing",
+    "query": {
+     "as_of": "2100-01-01"
+    }
+   },
+   "status": 422,
+   "body": {
+    "code": "validation_error"
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "path": "/waste/ranking",
+    "query": {
+     "end_date": "1999-12-31"
+    }
+   },
+   "status": 422,
+   "body": {
+    "code": "validation_error"
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "path": "/costs/overview",
+    "query": {
+     "start_date": "0001-01-01",
+     "end_date": "9999-12-31"
+    }
+   },
+   "status": 422,
+   "body": {
+    "code": "validation_error"
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "path": "/costs/overview",
+    "query": {
+     "start_date": "2025-01-01",
+     "end_date": "2025-12-31",
+     "cost_center_ids": [
+      0
+     ]
+    }
+   },
+   "status": 422,
+   "body": {
+    "code": "validation_error"
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "path": "/costs/overview",
+    "query": {
+     "start_date": "2025-01-01",
+     "end_date": "2025-12-31",
+     "cost_center_ids": [
+      2147483648
+     ]
+    }
+   },
+   "status": 422,
+   "body": {
+    "code": "validation_error"
+   }
+  },
+  {
+   "request": {
+    "method": "GET",
+    "path": "/opportunities/quick-wins",
+    "query": {
+     "end_date": "2026-01-31",
+     "minimum_total": 10000000000000.0
+    }
+   },
+   "status": 422,
+   "body": {
+    "code": "validation_error"
+   }
+  },
+  {
+   "request": {
+    "method": "POST",
+    "path": "/simulations/goal-seek",
+    "body": {
+     "start_date": "2025-01-01",
+     "end_date": "2025-06-30",
+     "target_savings": 10000000000000.0
+    }
+   },
+   "status": 422,
+   "body": {
+    "code": "validation_error"
+   }
+  },
+  {
+   "request": {
+    "method": "POST",
+    "path": "/simulations/run",
+    "body": {
+     "start_date": "2025-01-01",
+     "end_date": "2025-01-31",
+     "center_cuts": [
+      {
+       "cost_center_id": 1,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 2,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 3,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 4,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 5,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 6,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 7,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 8,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 9,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 10,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 11,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 12,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 13,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 14,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 15,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 16,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 17,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 18,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 19,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 20,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 21,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 22,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 23,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 24,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 25,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 26,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 27,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 28,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 29,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 30,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 31,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 32,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 33,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 34,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 35,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 36,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 37,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 38,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 39,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 40,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 41,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 42,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 43,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 44,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 45,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 46,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 47,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 48,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 49,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 50,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 51,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 52,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 53,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 54,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 55,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 56,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 57,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 58,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 59,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 60,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 61,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 62,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 63,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 64,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 65,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 66,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 67,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 68,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 69,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 70,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 71,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 72,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 73,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 74,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 75,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 76,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 77,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 78,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 79,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 80,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 81,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 82,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 83,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 84,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 85,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 86,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 87,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 88,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 89,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 90,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 91,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 92,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 93,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 94,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 95,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 96,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 97,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 98,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 99,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 100,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 101,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 102,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 103,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 104,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 105,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 106,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 107,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 108,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 109,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 110,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 111,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 112,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 113,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 114,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 115,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 116,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 117,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 118,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 119,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 120,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 121,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 122,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 123,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 124,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 125,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 126,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 127,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 128,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 129,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 130,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 131,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 132,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 133,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 134,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 135,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 136,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 137,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 138,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 139,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 140,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 141,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 142,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 143,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 144,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 145,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 146,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 147,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 148,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 149,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 150,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 151,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 152,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 153,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 154,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 155,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 156,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 157,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 158,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 159,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 160,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 161,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 162,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 163,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 164,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 165,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 166,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 167,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 168,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 169,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 170,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 171,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 172,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 173,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 174,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 175,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 176,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 177,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 178,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 179,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 180,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 181,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 182,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 183,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 184,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 185,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 186,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 187,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 188,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 189,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 190,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 191,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 192,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 193,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 194,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 195,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 196,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 197,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 198,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 199,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 200,
+       "percent_cut": 1
+      },
+      {
+       "cost_center_id": 201,
+       "percent_cut": 1
+      }
+     ]
+    }
+   },
+   "status": 422,
+   "body": {
+    "code": "validation_error"
+   }
   }
  ]
 }
