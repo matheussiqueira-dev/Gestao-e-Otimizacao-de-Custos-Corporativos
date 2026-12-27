@@ -7,7 +7,7 @@ TRUNCATE TABLE projects RESTART IDENTITY CASCADE;
 TRUNCATE TABLE cost_centers RESTART IDENTITY CASCADE;
 
 INSERT INTO cost_centers (code, name, area) VALUES
-('CC-OPS', 'Operacoes', 'Operacoes'),
+('CC-OPS', 'Operações', 'Operações'),
 ('CC-TI', 'Tecnologia', 'Tecnologia'),
 ('CC-MKT', 'Marketing', 'Comercial'),
 ('CC-RH', 'Recursos Humanos', 'Corporativo'),
@@ -15,17 +15,17 @@ INSERT INTO cost_centers (code, name, area) VALUES
 
 INSERT INTO projects (code, name, status, start_date) VALUES
 ('PRJ-ERP', 'Programa ERP Corporativo', 'active', '2025-01-01'),
-('PRJ-AI', 'Automacao Financeira com IA', 'active', '2025-02-01'),
-('PRJ-EXP', 'Expansao Comercial Regional', 'active', '2025-03-01'),
+('PRJ-AI', 'Automação Financeira com IA', 'active', '2025-02-01'),
+('PRJ-EXP', 'Expansão Comercial Regional', 'active', '2025-03-01'),
 ('PRJ-COMPLIANCE', 'Programa de Compliance', 'active', '2025-01-01');
 
 INSERT INTO categories (code, name, parent_category_id) VALUES
 ('CAT-PEOPLE', 'Pessoas', NULL),
-('CAT-SERVICES', 'Servicos', NULL),
+('CAT-SERVICES', 'Serviços', NULL),
 ('CAT-INFRA', 'Infraestrutura', NULL),
 ('CAT-SALARY', 'Folha Salarial', (SELECT id FROM categories WHERE code = 'CAT-PEOPLE')),
-('CAT-SOFTWARE', 'Licencas e Software', (SELECT id FROM categories WHERE code = 'CAT-SERVICES')),
-('CAT-LOG', 'Logistica', (SELECT id FROM categories WHERE code = 'CAT-INFRA')),
+('CAT-SOFTWARE', 'Licenças e Software', (SELECT id FROM categories WHERE code = 'CAT-SERVICES')),
+('CAT-LOG', 'Logística', (SELECT id FROM categories WHERE code = 'CAT-INFRA')),
 ('CAT-ENERGY', 'Energia', (SELECT id FROM categories WHERE code = 'CAT-INFRA')),
 ('CAT-TRAVEL', 'Viagens', (SELECT id FROM categories WHERE code = 'CAT-SERVICES'));
 

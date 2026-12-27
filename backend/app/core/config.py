@@ -11,7 +11,8 @@ DEV_DATABASE_URL = "postgresql+psycopg://cost_user:cost_pass@localhost:5432/cost
 
 class Settings(BaseSettings):
     app_name: str = "Cost Intelligence Platform"
-    app_version: str = "2.1.0"
+    # Product version, the same as frontend/package.json (checked by tests/test_config.py).
+    app_version: str = "3.0.0"
     api_v1_prefix: str = "/api/v1"
     debug: bool = False
     environment: str = "development"

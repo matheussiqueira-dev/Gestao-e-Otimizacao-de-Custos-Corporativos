@@ -41,8 +41,11 @@ export function subtractMonths(value: string, months: number): string {
   return format(new Date(Date.UTC(year, month, Math.min(date.getUTCDate(), lastDay))));
 }
 
-/** Start of the analysis window used by the analytics routes: end - n months + 1 day. */
+/** Start of the `months` months that end on `end`; whole months when `end` closes one (services/periods.py). */
 export function lookbackStart(end: string, months: number): string {
+  if (end === monthEnd(end)) {
+    return addMonths(monthStart(end), -(months - 1));
+  }
   return addDays(subtractMonths(end, months), 1);
 }
 

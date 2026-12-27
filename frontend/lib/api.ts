@@ -1,5 +1,6 @@
 import {
   AnomalyDetectionResponse,
+  BudgetMatrixResponse,
   BudgetVarianceDriversResponse,
   BudgetVarianceResponse,
   ClosingForecastResponse,
@@ -227,6 +228,15 @@ export async function getBudgetVariance(
     top_n: params.topN
   });
   return fetchJSON<BudgetVarianceResponse>(path, {}, options);
+}
+
+export async function getBudgetMatrix(params: { startDate: string; endDate: string; costCenterIds?: number[] }, options?: RequestOptions) {
+  const path = buildApiPath("/budgets/matrix", {
+    start_date: params.startDate,
+    end_date: params.endDate,
+    cost_center_ids: params.costCenterIds
+  });
+  return fetchJSON<BudgetMatrixResponse>(path, {}, options);
 }
 
 export async function getCostDateRange(options?: RequestOptions) {

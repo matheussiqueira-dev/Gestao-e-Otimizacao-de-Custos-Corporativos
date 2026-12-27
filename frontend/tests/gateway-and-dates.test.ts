@@ -86,6 +86,8 @@ describe("date helpers", () => {
     expect(subtractMonths("2024-03-31", 1)).toBe("2024-02-29");
     expect(subtractMonths("2026-01-31", 13)).toBe("2024-12-31");
     expect(lookbackStart("2026-01-31", 3)).toBe("2025-11-01");
+    expect(lookbackStart("2025-11-30", 3)).toBe("2025-09-01");
+    expect(lookbackStart("2026-01-15", 3)).toBe("2025-10-16");
     expect(monthsBetween("2025-01-15", "2025-03-01")).toBe(3);
     expect(isIsoDate("2025-02-29")).toBe(false);
   });

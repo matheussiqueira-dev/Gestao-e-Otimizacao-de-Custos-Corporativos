@@ -7,10 +7,10 @@
 import type { AggregationDimension } from "@/lib/types";
 
 import { demoDataset } from "./dataset";
-import { isIsoDate, lookbackStart, todayIso } from "./dates";
+import { isIsoDate, lookbackStart, monthsBetween, todayIso } from "./dates";
 import { type CostFilters, type Cut, DemoEngine, type DimensionScope, type ScenarioCuts } from "./engine";
 import { closingForecast, goalSeek, varianceDrivers } from "./intelligence";
-import { MAX_AMOUNT, MAX_DATE, MAX_ENTITY_ID, MAX_LIST_ITEMS, MIN_DATE } from "./limits";
+import { MAX_AMOUNT, MAX_DATE, MAX_ENTITY_ID, MAX_LIST_ITEMS, MAX_MATRIX_MONTHS, MIN_DATE } from "./limits";
 
 const engine = new DemoEngine(demoDataset);
 
@@ -490,6 +490,18 @@ function handleGet(route: string, params: URLSearchParams): unknown {
       query.assertValid();
       const filters = costFilters(start, end, centers, [], []);
       return varianceDrivers(engine, start, end, filters.costCenterIds);
+    }
+    case "budgets/matrix": {
+      const start = query.date("start_date", true);
+      const end = query.date("end_date", true);
+      const centers = query.integerList("cost_center_ids");
+      const tolerance = query.number("tolerance_percent", 3, { min: 0, max: 30 });
+      query.assertValid();
+      const filters = costFilters(start, end, centers, [], []);
+      if (monthsBetween(start, end) > MAX_MATRIX_MONTHS) {
+        throw new HttpFailure(422, `The period must have at most ${MAX_MATRIX_MONTHS} months`);
+      }
+      return engine.budgetMatrix(start, end, filters.costCenterIds, tolerance);
     }
     case "budgets/variance": {
       const start = query.date("start_date", true);

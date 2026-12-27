@@ -4,7 +4,7 @@
   {
    "id": 1,
    "code": "CC-OPS",
-   "name": "Operacoes"
+   "name": "Operações"
   },
   {
    "id": 2,
@@ -36,12 +36,12 @@
   {
    "id": 2,
    "code": "PRJ-AI",
-   "name": "Automacao Financeira com IA"
+   "name": "Automação Financeira com IA"
   },
   {
    "id": 3,
    "code": "PRJ-EXP",
-   "name": "Expansao Comercial Regional"
+   "name": "Expansão Comercial Regional"
   },
   {
    "id": 4,
@@ -58,7 +58,7 @@
   {
    "id": 2,
    "code": "CAT-SERVICES",
-   "name": "Servicos"
+   "name": "Serviços"
   },
   {
    "id": 3,
@@ -73,12 +73,12 @@
   {
    "id": 5,
    "code": "CAT-SOFTWARE",
-   "name": "Licencas e Software"
+   "name": "Licenças e Software"
   },
   {
    "id": 6,
    "code": "CAT-LOG",
-   "name": "Logistica"
+   "name": "Logística"
   },
   {
    "id": 7,

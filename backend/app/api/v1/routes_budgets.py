@@ -2,17 +2,18 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import build_cost_filters, require_scope
 from app.core.cache import cache
 from app.db.session import get_db
 from app.repositories import CostRepository
-from app.schemas.budgets import BudgetVarianceDriversResponse, BudgetVarianceResponse
+from app.schemas.budgets import BudgetMatrixResponse, BudgetVarianceDriversResponse, BudgetVarianceResponse
 from app.schemas.common import ErrorResponse
-from app.schemas.limits import EntityId, RequiredDateQuery
+from app.schemas.limits import MAX_MATRIX_MONTHS, EntityId, RequiredDateQuery
 from app.services import BudgetService
+from app.services.periods import months_between
 
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse, "description": "Missing/invalid API key"},
@@ -63,6 +64,35 @@ def get_budget_variance(
             top_n=top_n,
         )
         return response.model_dump(mode="json")
+
+    return cache.get_or_set_json(key, loader)
+
+
+@router.get("/budgets/matrix", response_model=BudgetMatrixResponse, responses=ERROR_RESPONSES)
+def get_budget_matrix(
+    start_date: RequiredDateQuery,
+    end_date: RequiredDateQuery,
+    cost_center_ids: list[EntityId] | None = Query(default=None),
+    tolerance_percent: float = Query(default=3.0, ge=0.0, le=30.0),
+    db: Session = Depends(get_db),
+    _auth=Depends(require_scope("budgets:read")),
+) -> BudgetMatrixResponse | dict:
+    filters = build_cost_filters(
+        start_date=start_date, end_date=end_date, cost_center_ids=cost_center_ids, project_ids=None, category_ids=None
+    )
+    if len(months_between(start_date, end_date)) > MAX_MATRIX_MONTHS:
+        raise HTTPException(status_code=422, detail=f"The period must have at most {MAX_MATRIX_MONTHS} months")
+    key = cache.build_key(
+        "budgets:matrix",
+        start_date=start_date.isoformat(),
+        end_date=end_date.isoformat(),
+        cost_center_ids=filters.cost_center_ids,
+        tolerance_percent=tolerance_percent,
+    )
+
+    def loader() -> dict:
+        service = BudgetService(CostRepository(db))
+        return service.monthly_matrix(start_date, end_date, filters.cost_center_ids, tolerance_percent).model_dump(mode="json")
 
     return cache.get_or_set_json(key, loader)
 

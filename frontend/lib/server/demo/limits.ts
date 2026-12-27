@@ -4,3 +4,4 @@ export const MAX_DATE = "2099-12-31";
 export const MAX_ENTITY_ID = 2 ** 31 - 1;
 export const MAX_AMOUNT = 1e12;
 export const MAX_LIST_ITEMS = 200;
+export const MAX_MATRIX_MONTHS = 36;

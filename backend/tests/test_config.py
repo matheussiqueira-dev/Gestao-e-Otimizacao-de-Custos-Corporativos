@@ -1,7 +1,16 @@
+import json
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
 from app.core.config import DEV_API_KEY, Settings
+
+
+def test_api_and_frontend_share_the_product_version() -> None:
+    package = json.loads((Path(__file__).parents[2] / "frontend" / "package.json").read_text(encoding="utf-8"))
+
+    assert Settings.model_fields["app_version"].default == package["version"]
 
 
 def test_development_allows_dev_defaults() -> None:
