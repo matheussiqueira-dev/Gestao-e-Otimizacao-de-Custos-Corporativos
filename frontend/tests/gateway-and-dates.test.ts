@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildApiPath, describeApiError } from "@/lib/api";
-import { getPreviousPeriodRange, isDateWindowValid, resolveReferenceDate, toInputDate } from "@/lib/date";
+import {
+  countMonths,
+  getCurrentMonthWindow,
+  getDefaultDashboardDates,
+  getPreviousPeriodRange,
+  isDateWindowValid,
+  resolveReferenceDate,
+  toInputDate
+} from "@/lib/date";
 import { handleApiRequest } from "@/lib/server/api-gateway";
 import { resolveDataSource } from "@/lib/server/data-source";
 import { isIsoDate, lookbackStart, monthsBetween, subtractMonths } from "@/lib/server/demo/dates";
@@ -66,19 +74,37 @@ describe("API client helpers", () => {
 
 describe("date helpers", () => {
   it("anchors windows on the latest month with data", () => {
-    const today = new Date(2026, 9, 16);
+    const today = "2026-10-16";
 
-    expect(toInputDate(resolveReferenceDate("2026-01-15", today))).toBe("2026-01-31");
-    expect(toInputDate(resolveReferenceDate("2026-10-10", today))).toBe("2026-10-16");
-    expect(toInputDate(resolveReferenceDate(null, today))).toBe("2026-10-16");
+    expect(resolveReferenceDate("2026-01-15", today)).toBe("2026-01-31");
+    expect(resolveReferenceDate("2026-10-10", today)).toBe("2026-10-16");
+    expect(resolveReferenceDate(null, today)).toBe("2026-10-16");
   });
 
   it("computes the previous comparable period", () => {
     expect(getPreviousPeriodRange({ startDate: "2025-08-01", endDate: "2026-01-31" })).toEqual({
-      startDate: "2025-01-29",
+      startDate: "2025-02-01",
       endDate: "2025-07-31"
     });
+    expect(getPreviousPeriodRange({ startDate: "2025-11-10", endDate: "2025-11-19" })).toEqual({
+      startDate: "2025-10-31",
+      endDate: "2025-11-09"
+    });
     expect(isDateWindowValid({ startDate: "2025-02-01", endDate: "2025-01-31" })).toBe(false);
+  });
+
+  it("does not lose a day in time zones with daylight saving", () => {
+    // 2018-11-04 has no midnight in America/Sao_Paulo.
+    vi.stubEnv("TZ", "America/Sao_Paulo");
+    expect(getPreviousPeriodRange({ startDate: "2018-11-05", endDate: "2018-11-06" })).toEqual({ startDate: "2018-11-03", endDate: "2018-11-04" });
+    vi.unstubAllEnvs();
+  });
+
+  it("builds the default windows of the screens", () => {
+    expect(getDefaultDashboardDates("2026-01-31")).toEqual({ startDate: "2025-08-01", endDate: "2026-01-31" });
+    expect(getCurrentMonthWindow("2026-02-10")).toEqual({ startDate: "2026-02-01", endDate: "2026-02-28" });
+    expect(countMonths({ startDate: "2025-08-01", endDate: "2026-01-31" })).toBe(6);
+    expect(toInputDate(new Date(2026, 0, 5))).toBe("2026-01-05");
   });
 
   it("mirrors dateutil.relativedelta month arithmetic", () => {

@@ -56,7 +56,7 @@ function useOnceLoader<T>(loader: () => Promise<T>, errorMessage: string): Async
 }
 
 export function useDimensions(): { dimensions: Dimensions; loading: boolean; error: string | null } {
-  const state = useOnceLoader(loadDimensions, "Falha ao carregar dimensões de filtro.");
+  const state = useOnceLoader(loadDimensions, "Não foi possível carregar as listas de centros, projetos e categorias. Recarregue a página para tentar de novo.");
   return {
     dimensions: state.status === "ready" ? state.value : EMPTY_DIMENSIONS,
     loading: state.status === "loading",

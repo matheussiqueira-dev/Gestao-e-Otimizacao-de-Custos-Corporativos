@@ -15,6 +15,10 @@ export type SavedScenario = {
 
 export const SCENARIO_NAME_MIN_LENGTH = 3;
 export const SCENARIO_NAME_MAX_LENGTH = 80;
+export const MAX_SAVED_SCENARIOS = 12;
+
+/** The library is full; saving never deletes an older scenario. */
+export class ScenarioLimitError extends Error {}
 
 function isBrowser() {
   return typeof window !== "undefined";
@@ -133,7 +137,10 @@ export function saveScenario(scenario: Omit<SavedScenario, "id" | "createdAt">):
     createdAt: new Date().toISOString()
   };
 
-  const next = [nextItem, ...current].slice(0, 12);
+  if (current.length >= MAX_SAVED_SCENARIOS) {
+    throw new ScenarioLimitError();
+  }
+  const next = [nextItem, ...current];
   writeScenarios(next);
   return next;
 }

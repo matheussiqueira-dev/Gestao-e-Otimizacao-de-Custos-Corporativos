@@ -9,6 +9,8 @@ export type ScenarioCuts = {
 };
 
 export const MAX_PERCENT_CUT = 60;
+/** API limit of POST /simulations/compare. */
+export const MAX_COMPARED_SCENARIOS = 10;
 
 /** A scenario only counts as configured when at least one cut actually reduces cost. */
 export function hasEffectiveCuts({ centerCuts, categoryCuts }: ScenarioCuts): boolean {

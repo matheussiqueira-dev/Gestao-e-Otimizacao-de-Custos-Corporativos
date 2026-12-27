@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildVarianceNarrative, describeAllocationBasis, findStepChange } from "@/features/budget/narrative";
-import { buildForecastChart, isBacktest } from "@/features/dashboard/forecast";
+import { buildForecastChart, describeClosing, describeForecastBasis, isBacktest } from "@/features/dashboard/forecast";
 import { handleDemoRequest } from "@/lib/server/demo/handler";
 import type { BudgetVarianceDriversResponse, ClosingForecastResponse, MonthlyVariance } from "@/lib/types";
 
@@ -40,7 +40,7 @@ describe("variance narrative", () => {
 
     expect(sentences[0]).toMatch(/^Operações ficou R\$\s60,00 \(20,0%\) acima do orçado entre/);
     expect(sentences[1]).toMatch(/^Energia explica 66,7% do desvio .*seguida de Viagens \(33,3%\)\.$/);
-    expect(sentences.at(-1)).toMatch(/^Há uma mudança de patamar a partir de set\./);
+    expect(sentences.at(-1)).toMatch(/^Há uma mudança de patamar a partir de set\/2025/);
   });
 
   it("calls a small deviation on track and skips the driver ranking", () => {
@@ -71,7 +71,7 @@ describe("variance narrative", () => {
   });
 
   it("explains how the budget was split across categories", () => {
-    expect(describeAllocationBasis(drivers())).toContain("mix realizado de mai. de 25 a jul. de 25");
+    expect(describeAllocationBasis(drivers())).toContain("mix realizado de mai/2025 a jul/2025");
     expect(describeAllocationBasis(drivers({ allocation_basis: "current_mix" }))).toContain("Sem histórico anterior");
   });
 
@@ -79,7 +79,7 @@ describe("variance narrative", () => {
     const response = handleDemoRequest("GET", "budgets/variance/drivers", new URLSearchParams("start_date=2025-08-01&end_date=2026-01-31&cost_center_ids=1"));
     const sentences = buildVarianceNarrative(await response.json());
 
-    expect(sentences.join(" ")).toContain("mudança de patamar a partir de set. de 25");
+    expect(sentences.join(" ")).toContain("mudança de patamar a partir de set/2025");
   });
 });
 
@@ -95,12 +95,24 @@ describe("forecast chart", () => {
 
   it("connects the forecast to the last actual and keeps later actuals for backtests", () => {
     const chart = buildForecastChart(forecast);
-    const [actual, projection, lower, upper] = chart.datasets;
 
-    expect(actual.data).toEqual([10, 12, 15]);
-    expect(projection.data).toEqual([null, 12, 13]);
-    expect(lower.data).toEqual([null, null, 11]);
-    expect(upper).toMatchObject({ data: [null, null, 15], fill: "-1" });
+    expect(chart.series.map((item) => [item.variant, item.values])).toEqual([
+      ["actual", [10, 12, 15]],
+      ["projection", [null, 12, 13]],
+      ["plan", [9, 9, 9]]
+    ]);
+    expect(chart.band).toMatchObject({ lower: [null, null, 11], upper: [null, null, 15] });
     expect(isBacktest(forecast)).toBe(true);
+    expect(describeForecastBasis(forecast)).toBe("2 meses de realizado e 1 mês de projeção");
+  });
+
+  it("states the closing against the budget, when there is one", () => {
+    const closing = (projected_variance_percent: number | null) =>
+      describeClosing({ year: 2026, projected_total: 29_148_934.91, projected_variance_percent } as ClosingForecastResponse).replace(/\s/g, " ");
+
+    expect(closing(25.82)).toBe("2026 deve fechar 25,8% acima do orçado");
+    expect(closing(-10)).toBe("2026 deve fechar 10,0% abaixo do orçado");
+    expect(closing(2.9)).toBe("2026 deve fechar dentro do orçado");
+    expect(closing(null)).toBe("2026 deve fechar em R$ 29,1 mi");
   });
 });

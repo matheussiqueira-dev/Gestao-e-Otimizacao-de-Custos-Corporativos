@@ -79,9 +79,9 @@ export function DashboardFiltersForm({
 
   return (
     <form
-      id="filtros-dashboard"
-      className="filters-grid"
-      aria-label="Filtros do dashboard"
+      id="filtros"
+      className="filter-bar form-row no-print"
+      aria-label="Filtros do painel"
       onSubmit={(event) => {
         event.preventDefault();
         onApply();
@@ -96,12 +96,10 @@ export function DashboardFiltersForm({
           onChange={(event) => onEdit({ startDate: event.target.value })}
         />
       </div>
-
       <div className="field">
         <label htmlFor="dashboard-end-date">Data final</label>
         <input id="dashboard-end-date" type="date" value={draft.endDate} onChange={(event) => onEdit({ endDate: event.target.value })} />
       </div>
-
       <DimensionSelect
         id="dashboard-center"
         label="Centro de custo"
@@ -129,20 +127,17 @@ export function DashboardFiltersForm({
         disabled={dimensionsLoading}
         onChange={(categoryId) => onEdit({ categoryId })}
       />
-
-      <div className="filters-actions">
+      <div className="actions">
         <button type="submit" className="button button-primary" disabled={busy}>
           Aplicar filtros
         </button>
         <button type="button" className="button" onClick={onReset}>
           Limpar
         </button>
-        <button type="button" className="button button-secondary" onClick={share}>
-          Compartilhar visão
+        <button type="button" className="button" onClick={share}>
+          Copiar link
         </button>
-        <p className="helper-text" role="status" aria-live="polite">
-          {feedback}
-        </p>
+        <span role="status">{feedback}</span>
       </div>
     </form>
   );

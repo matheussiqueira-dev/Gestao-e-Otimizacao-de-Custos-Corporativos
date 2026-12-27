@@ -5,7 +5,7 @@
  */
 
 import { formatCompactPercent, formatCurrency, formatMonthLabel } from "@/lib/format";
-import type { BudgetVarianceDriversResponse, MonthlyVariance } from "@/lib/types";
+import type { BudgetVarianceItem, BudgetVarianceDriversResponse, MonthlyVariance } from "@/lib/types";
 
 export const ON_TRACK_TOLERANCE_PERCENT = 3;
 const DIFFUSE_SHARE_PERCENT = 30;
@@ -44,7 +44,7 @@ export function findStepChange(months: MonthlyVariance[]): StepChange | null {
 }
 
 export function buildVarianceNarrative(drivers: BudgetVarianceDriversResponse): string[] {
-  const subject = drivers.cost_centers.length === 1 ? drivers.cost_centers[0] : `Os centros ${joinNames(drivers.cost_centers)}`;
+  const subject = drivers.cost_centers.length === 1 ? drivers.cost_centers[0] : `O conjunto ${joinNames(drivers.cost_centers)}`;
   const period = `entre ${formatMonthLabel(drivers.period_start)} e ${formatMonthLabel(drivers.period_end)}`;
 
   if (drivers.planned_amount <= 0 || drivers.variance_percent === null) {
@@ -101,3 +101,9 @@ export function describeAllocationBasis(drivers: BudgetVarianceDriversResponse):
   }
   return "Sem histórico anterior: o orçamento foi distribuído entre categorias pelo mix do próprio período.";
 }
+
+export const BUDGET_STATUS_LABEL: Record<BudgetVarianceItem["status"], string> = {
+  over_budget: "Acima",
+  on_track: "Dentro",
+  under_budget: "Abaixo"
+};

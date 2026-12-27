@@ -29,7 +29,7 @@ export function useDashboardData(filters: DashboardFilters, enabled: boolean) {
         if (controller.signal.aborted || isAbortError(error)) {
           return;
         }
-        setResult({ key, data: null, error: error instanceof Error ? error.message : "Erro ao carregar dashboard." });
+        setResult({ key, data: null, error: error instanceof Error ? error.message : "Falha ao carregar o painel." });
       });
     return () => controller.abort();
   }, [enabled, filters, key]);

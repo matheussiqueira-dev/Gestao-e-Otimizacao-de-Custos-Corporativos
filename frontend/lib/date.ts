@@ -1,3 +1,6 @@
+import { addDays, addMonths, daysBetween, monthEnd, monthsBetween, monthStart } from "@/lib/server/demo/dates";
+
+/** ISO dates ("YYYY-MM-DD") compared and moved in UTC, so daylight saving never shifts a day. */
 export type DateWindow = {
   startDate: string;
   endDate: string;
@@ -14,47 +17,40 @@ export function toInputDate(value: Date): string {
  * Anchors default windows on the most recent data: when the latest cost entry is
  * older than today, use the end of that entry's month instead of today.
  */
-export function resolveReferenceDate(latestDataDate: string | null | undefined, today: Date = new Date()): Date {
-  if (!latestDataDate) {
+export function resolveReferenceDate(latestDataDate: string | null | undefined, today: string = toInputDate(new Date())): string {
+  if (!latestDataDate || !/^\d{4}-\d{2}-\d{2}$/.test(latestDataDate)) {
     return today;
   }
-
-  const latest = new Date(`${latestDataDate}T00:00:00`);
-  if (Number.isNaN(latest.getTime())) {
-    return today;
-  }
-
-  const endOfLatestMonth = new Date(latest.getFullYear(), latest.getMonth() + 1, 0);
+  const endOfLatestMonth = monthEnd(latestDataDate);
   return endOfLatestMonth < today ? endOfLatestMonth : today;
 }
 
-export function getDefaultDashboardDates(reference: Date = new Date()): DateWindow {
-  const endDate = toInputDate(reference);
-  const start = new Date(reference.getFullYear(), reference.getMonth() - 5, 1);
-  return { startDate: toInputDate(start), endDate };
+/** The six calendar months that end on the reference date. */
+export function getDefaultDashboardDates(reference: string = toInputDate(new Date())): DateWindow {
+  return { startDate: addMonths(monthStart(reference), -5), endDate: reference };
 }
 
-export function getCurrentMonthWindow(reference: Date = new Date()): DateWindow {
-  const startDate = new Date(reference.getFullYear(), reference.getMonth(), 1);
-  const endDate = new Date(reference.getFullYear(), reference.getMonth() + 1, 0);
-  return { startDate: toInputDate(startDate), endDate: toInputDate(endDate) };
+export function getCurrentMonthWindow(reference: string = toInputDate(new Date())): DateWindow {
+  return { startDate: monthStart(reference), endDate: monthEnd(reference) };
 }
 
+export function isWholeMonths(window: DateWindow): boolean {
+  return window.startDate === monthStart(window.startDate) && window.endDate === monthEnd(window.endDate);
+}
+
+/** Equivalent window right before this one: the same number of months, or of days when it is not made of whole months. */
 export function getPreviousPeriodRange(window: DateWindow): DateWindow {
-  const start = new Date(`${window.startDate}T00:00:00`);
-  const end = new Date(`${window.endDate}T00:00:00`);
-
-  const diffMs = end.getTime() - start.getTime();
-  const safeDiff = diffMs > 0 ? diffMs : 0;
-  const previousEnd = new Date(start.getTime() - 24 * 60 * 60 * 1000);
-  const previousStart = new Date(previousEnd.getTime() - safeDiff);
-
-  return {
-    startDate: toInputDate(previousStart),
-    endDate: toInputDate(previousEnd)
-  };
+  const endDate = addDays(window.startDate, -1);
+  if (isWholeMonths(window)) {
+    return { startDate: addMonths(window.startDate, -monthsBetween(window.startDate, window.endDate)), endDate };
+  }
+  return { startDate: addDays(endDate, -Math.max(0, daysBetween(window.startDate, window.endDate))), endDate };
 }
 
 export function isDateWindowValid(window: DateWindow): boolean {
-  return window.startDate <= window.endDate;
+  return Boolean(window.startDate && window.endDate) && window.startDate <= window.endDate;
+}
+
+export function countMonths(window: DateWindow): number {
+  return monthsBetween(window.startDate, window.endDate);
 }

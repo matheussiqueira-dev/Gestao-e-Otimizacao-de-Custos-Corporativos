@@ -1,9 +1,6 @@
-import type { ChartData } from "chart.js";
-
-import { formatMonthLabel } from "@/lib/format";
-import type { AnomalyItem, BudgetVarianceResponse, CostOverviewResponse, QuickWinsResponse } from "@/lib/types";
-
-export const CHART_PALETTE = ["#0f4c81", "#3db9a8", "#f29f4b", "#6a7ccf", "#de5f54", "#47a2d7"] as const;
+import type { BarRow } from "@/components/bar-table";
+import type { TimeChartData } from "@/components/time-chart";
+import type { AnomalyItem, BudgetVarianceItem, BudgetVarianceResponse, CostAggregateItem, CostOverviewResponse, QuickWinsResponse } from "@/lib/types";
 
 /** Relative change in percent; null when there is no positive baseline to compare with. */
 export function percentChange(current: number, previous: number | null | undefined): number | null {
@@ -44,45 +41,20 @@ export function topQuickWinSavings(quickWins: QuickWinsResponse | null, top = 3)
   return (quickWins?.items ?? []).slice(0, top).reduce((sum, item) => sum + item.estimated_savings, 0);
 }
 
-export function buildTrendChart(overview: CostOverviewResponse): ChartData<"line"> {
+export function buildTrendChart(overview: CostOverviewResponse): TimeChartData {
+  const items = overview.trend.filter((item) => item.month);
   return {
-    labels: overview.trend.map((item) => (item.month ? formatMonthLabel(item.month) : "")),
-    datasets: [
-      {
-        label: "Custos totais",
-        data: overview.trend.map((item) => item.total_amount),
-        borderColor: CHART_PALETTE[0],
-        backgroundColor: "rgba(15, 76, 129, 0.18)",
-        borderWidth: 2,
-        pointRadius: 3,
-        tension: 0.3
-      }
-    ]
+    months: items.map((item) => item.month ?? ""),
+    series: [{ name: "Realizado", variant: "actual", values: items.map((item) => item.total_amount) }]
   };
 }
 
-export function buildCenterChart(overview: CostOverviewResponse): ChartData<"bar"> {
-  return {
-    labels: overview.by_cost_center.map((item) => item.cost_center ?? "N/A"),
-    datasets: [
-      {
-        label: "Total por centro",
-        data: overview.by_cost_center.map((item) => item.total_amount),
-        backgroundColor: CHART_PALETTE[1]
-      }
-    ]
-  };
+/** Rows for the ordered bars of a cost breakdown. */
+export function buildBreakdown(items: CostAggregateItem[], dimension: "cost_center" | "category"): BarRow[] {
+  return items.map((item, index) => ({ key: item[dimension] ?? index, label: item[dimension] ?? "Sem nome", value: item.total_amount }));
 }
 
-export function buildCategoryChart(overview: CostOverviewResponse): ChartData<"doughnut"> {
-  return {
-    labels: overview.by_category.map((item) => item.category ?? "N/A"),
-    datasets: [
-      {
-        label: "Distribuição por categoria",
-        data: overview.by_category.map((item) => item.total_amount),
-        backgroundColor: overview.by_category.map((_, index) => CHART_PALETTE[index % CHART_PALETTE.length])
-      }
-    ]
-  };
+/** The cost center to explain first: the largest amount over budget. */
+export function largestOverrun(budget: BudgetVarianceResponse): BudgetVarianceItem | null {
+  return budget.items.filter((item) => item.status === "over_budget").sort((a, b) => b.variance_amount - a.variance_amount)[0] ?? null;
 }

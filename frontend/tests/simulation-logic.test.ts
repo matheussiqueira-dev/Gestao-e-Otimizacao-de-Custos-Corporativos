@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildAnomaliesCsv, buildBudgetVarianceCsv, buildSimulationCsv, escapeCsvCell } from "@/features/simulations/csv";
+import { buildAnomaliesCsv, buildBudgetVarianceCsv, buildSimulationCsv } from "@/features/simulations/csv";
 import {
   buildComparisonScenarios,
   buildTemplateCuts,
@@ -9,6 +9,7 @@ import {
   sanitizeAmount,
   simulationInputsKey
 } from "@/features/simulations/scenario-logic";
+import { escapeCsvCell } from "@/lib/csv";
 import type { SavedScenario } from "@/lib/scenario-storage";
 import type { SimulationResponse } from "@/lib/types";
 
@@ -81,7 +82,7 @@ describe("CSV export", () => {
   it("quotes cells and neutralizes spreadsheet formulas", () => {
     expect(escapeCsvCell('Centro "A"')).toBe('"Centro ""A"""');
     expect(escapeCsvCell("=HYPERLINK(\"x\")")).toBe('"\'=HYPERLINK(""x"")"');
-    expect(escapeCsvCell(-150.5)).toBe('"-150.5"');
+    expect(escapeCsvCell(-150.5)).toBe('"-150,5"');
   });
 
   it("exports center and category rankings", () => {
@@ -119,8 +120,8 @@ describe("budget variance CSV", () => {
     });
 
     expect(csv.split("\n")).toEqual([
-      '"Centro";"Orçado";"Realizado";"Desvio";"Desvio%";"Status"',
-      '"\'=Operações";"100";"130";"30";"30";"over_budget"',
+      '"Centro";"Orçado";"Realizado";"Desvio";"Desvio %";"Situação"',
+      '"\'=Operações";"100";"130";"30";"30";"Acima"',
       '"Total";"300";"330";"30";"";""'
     ]);
   });
@@ -139,14 +140,14 @@ describe("anomalies CSV", () => {
     });
 
     expect(csv.split("\n")).toEqual([
-      '"Mês";"Centro";"Categoria";"Valor";"Esperado";"Excesso";"Excesso%";"Desvio padrão";"Z-score"',
+      '"Mês";"Centro";"Categoria";"Valor";"Esperado";"Excesso";"Excesso %";"Desvio padrão";"Desvios acima da média"',
       '"2025-11-01";"\'@Marketing";"Viagens";"1750";"1000";"750";"75";"250";"3"',
-      '"2025-10-01";"Operações";"Energia";"300";"0";"300";"";"0";"4.5"'
+      '"2025-10-01";"Operações";"Energia";"300";"0";"300";"";"0";"4,5"'
     ]);
   });
 
   it("exports only the header when there are no anomalies", () => {
     const csv = buildAnomaliesCsv({ period_start: "2025-01-01", period_end: "2025-01-31", threshold_z: 2, items: [] });
-    expect(csv).toBe('"Mês";"Centro";"Categoria";"Valor";"Esperado";"Excesso";"Excesso%";"Desvio padrão";"Z-score"');
+    expect(csv).toBe('"Mês";"Centro";"Categoria";"Valor";"Esperado";"Excesso";"Excesso %";"Desvio padrão";"Desvios acima da média"');
   });
 });
