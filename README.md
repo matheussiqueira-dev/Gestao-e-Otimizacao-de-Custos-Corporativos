@@ -1,17 +1,25 @@
 # Cost Intelligence Platform
 
-Plataforma fullstack para gestão e otimização de custos corporativos, com foco em decisões financeiras orientadas por dados para CFOs, controllers e lideranças de operações.
+Ferramenta para CFO e controladoria responder a três perguntas: onde o custo do ano vai fechar, por que desviou do orçado e o que cortar para voltar.
 
-**Documentação:** [visão geral](PROJECT_OVERVIEW.md) · [fases, ferramentas e próximos passos](ROADMAP_AND_SKILLS.md) · [plano mestre de evolução](MASTER_EVOLUTION_PLAN.md)
+**[Abrir a demonstração](https://cost-intelligence-platform-demo.vercel.app)**: sem login, com dados sintéticos.
 
-## Visão geral do projeto
+![Painel de custos com a projeção de fechamento do ano](docs/images/painel.png)
 
-O sistema integra quatro pilares:
+**Documentação:** [visão geral](PROJECT_OVERVIEW.md) · [fases, ferramentas e próximos passos](ROADMAP_AND_SKILLS.md) · [plano mestre de evolução](MASTER_EVOLUTION_PLAN.md) · [design](DESIGN.md)
 
-1. Diagnóstico financeiro: consolidação e análise de custos por centro, projeto, categoria e período.
-2. Simulação estratégica: cenários de redução com ranking de impacto e comparação entre estratégias.
-3. Governança orçamentária: monitoramento de variação entre orçado e realizado.
-4. Inteligência analítica: detecção de desperdícios, anomalias e oportunidades (quick wins).
+## O que dá para fazer
+
+| Tela | Uso |
+|---|---|
+| Painel (`/dashboard`) | Projeção de fechamento, causas do desvio, matriz de centro por mês, oportunidades de corte e exportação em CSV |
+| Simulações (`/simulacoes`) | Plano a partir de uma meta de economia, cortes manuais e comparação de cenários |
+| Relatório (`/relatorio`) | Resumo executivo em A4, para imprimir ou salvar em PDF |
+| Explorar (`/bi`) | Custo cruzado por duas dimensões, com CSV, e painel do Superset quando configurado |
+
+| Simulação a partir de uma meta | Relatório executivo |
+|---|---|
+| ![Plano de cortes para uma meta de economia](docs/images/simulacoes.png) | ![Relatório executivo pronto para impressão](docs/images/relatorio.png) |
 
 ## Arquitetura e decisões técnicas
 
@@ -30,37 +38,34 @@ Principais decisões:
 
 - Separação de serviços por responsabilidade (SOLID/DRY).
 - API key com escopos (`costs:read`, `analytics:read`, `budgets:read`, `simulations:write`).
-- Rate limiting por IP e hardening de headers HTTP.
-- Cache Redis com chaves estáveis hashadas (SHA-256).
+- Limite de requisições por visitante, com teto para o gateway, e limites de período, lista e corpo.
+- Cache em Valkey (protocolo Redis) com chaves estáveis hashadas (SHA-256).
 - Inicialização lazy da engine SQL para reduzir acoplamento de import e facilitar testes.
 
 ### Frontend (Next.js)
 
-Arquitetura baseada em App Router com design system customizado:
+Arquitetura baseada em App Router:
 
-- UI orientada a decisão executiva.
-- Tokens visuais e componentes reutilizáveis.
-- Fluxos avançados de dashboard e simulação.
 - Backend-for-frontend (Route Handlers em `app/api/v1`): o navegador só chama a própria origem.
 - Duas fontes de dados atrás do BFF: a API FastAPI (`api`) ou um motor em memória (`demo`).
 
 Principais decisões:
 
-- Refactor completo de UI/UX com foco em hierarquia visual e acessibilidade.
+- Interface ordenada pela decisão, com as regras em [DESIGN.md](DESIGN.md).
+- Gráfico de linha próprio, em SVG, e barras ordenadas; todo gráfico tem os valores em tabela.
+- Cabeçalhos de segurança e CSP com nonce em todas as páginas.
 - Filtros aplicáveis e compartilháveis por URL.
 - Simulações com biblioteca de cenários no `localStorage`.
-- Integração de features analíticas e orçamentárias no dashboard.
-- Código organizado por feature (`features/dashboard`, `features/simulations`) com lógica pura testável.
+- Código organizado por feature (`features/dashboard`, `features/simulations`, `features/report`, `features/explore`) com lógica pura testável.
 
 ### Modo demonstração sem infraestrutura
 
-O mesmo frontend publica uma demo pública (por exemplo, na Vercel) sem Postgres, Redis
-ou API: com `COSTINTEL_DATA_SOURCE=demo` (padrão quando `COSTINTEL_API_URL` não está
+O mesmo frontend roda como demonstração pública, sem Postgres, cache ou API: com `COSTINTEL_DATA_SOURCE=demo` (padrão quando `COSTINTEL_API_URL` não está
 definido), o BFF responde a partir de `frontend/lib/server/demo`, um port em TypeScript
 dos serviços Python sobre o dataset sintético exportado do banco.
 
 - A demo continua dinâmica: qualquer filtro, janela ou corte é calculado no servidor.
-- A paridade é verificada por testes: 431 respostas reais da API (`tests/golden`) são
+- A paridade é verificada por testes: 475 respostas reais da API (`tests/golden`) são
   reproduzidas exatamente, e as primitivas numéricas do Python (`sum`, `math.fsum`,
   `statistics.fmean/pstdev`, `round`) foram portadas bit a bit e testadas contra o CPython.
 - A interface exibe um aviso de "dados sintéticos" nesse modo.
@@ -80,7 +85,7 @@ python -m scripts.pymath_golden
 - Next.js 16 (Turbopack)
 - React 19
 - TypeScript
-- Chart.js + react-chartjs-2
+- IBM Plex Sans, servida localmente
 
 ### Backend
 
@@ -88,13 +93,13 @@ python -m scripts.pymath_golden
 - SQLAlchemy 2
 - Pydantic v2
 - PostgreSQL
-- Redis
+- Valkey 9
 - Pytest
 
 ### Infra
 
 - Docker Compose
-- Superset (opcional via profile `bi`)
+- Superset 6.1 (opcional, via profile `bi`)
 
 ## Estrutura do projeto
 
@@ -164,6 +169,8 @@ Os três aceitam os filtros `cost_center_ids`, `project_ids` e `category_ids`.
 ### Orçamento
 
 - `GET /budgets/variance`
+- `GET /budgets/matrix`: orçado, realizado e desvio por centro e mês, em até 36 meses. A soma das
+  células é igual ao total de `/budgets/variance` no mesmo período.
 - `GET /budgets/variance/drivers`: explica o desvio por categoria (orçamento do centro
   rateado pelo mix do período anterior; as categorias somam exatamente o desvio total) e
   mês a mês. A interface gera uma narrativa determinística (regras fixas, rastreáveis aos
@@ -181,16 +188,13 @@ Os três aceitam os filtros `cost_center_ids`, `project_ids` e `category_ids`.
 - Reduz tempo de decisão entre alternativas de redução.
 
 2. Governança orçamentária no dashboard:
-- KPI e tabela de variação orçado vs realizado por centro.
-- Aumenta capacidade de intervenção preventiva em desvios.
+- Tabela por centro e matriz de centro por mês, com o maior estouro já explicado na abertura.
 
 3. Segurança e confiabilidade backend:
-- Escopo por endpoint, tratamento de erro padronizado, rate limiting e headers de proteção.
-- Melhora postura para produção e rastreabilidade operacional.
+- Escopo por endpoint, erro padronizado com `request_id`, limites de entrada e cabeçalhos de proteção.
 
 4. Performance e escalabilidade:
 - Cache padronizado com `get_or_set`, pool de conexão configurável e gzip.
-- Menor latência e melhor throughput em rotas analíticas.
 
 ## Setup e execução
 
@@ -199,7 +203,7 @@ Os três aceitam os filtros `cost_center_ids`, `project_ids` e `category_ids`.
 - Docker e Docker Compose
 - Node.js 22.12+ (Vitest 5 exige 22.12 ou 24+)
 - Python 3.12+
-- PostgreSQL e Redis (para execução manual)
+- PostgreSQL e Valkey ou Redis (para execução manual)
 
 ### Opção A: Docker Compose (recomendado)
 
@@ -208,7 +212,7 @@ cp .env.example .env   # ajuste credenciais e portas
 docker compose up --build -d
 ```
 
-Postgres, Redis, API e frontend publicam portas apenas em `127.0.0.1`, com healthchecks
+Postgres, Valkey, API e frontend publicam portas apenas em `127.0.0.1`, com healthchecks
 encadeados. A API exige API key (`AUTH_ENABLED=true`) e, com `ENVIRONMENT=production`,
 recusa iniciar sem autenticação ou com a chave de desenvolvimento. O Superset só sobe
 com `SUPERSET_SECRET_KEY` e `SUPERSET_ADMIN_PASSWORD` definidos no `.env`.
@@ -272,7 +276,6 @@ npm run dev
 
 ```env
 APP_NAME=Cost Intelligence Platform
-APP_VERSION=2.1.0
 API_V1_PREFIX=/api/v1
 DEBUG=true
 ENVIRONMENT=development
@@ -293,6 +296,8 @@ API_KEY_VALUE=costintel-dev-key
 API_KEYS_JSON={"costintel-dev-key":["*"]}
 RATE_LIMIT_ENABLED=true
 RATE_LIMIT_REQUESTS=120
+# Teto somado de um gateway autenticado que identifica os próprios clientes
+RATE_LIMIT_GATEWAY_REQUESTS=1200
 RATE_LIMIT_WINDOW_SECONDS=60
 # true apenas atrás de um proxy reverso que sobrescreve X-Forwarded-For
 RATE_LIMIT_TRUST_FORWARDED_FOR=false
@@ -306,6 +311,8 @@ LOG_LEVEL=INFO
 COSTINTEL_DATA_SOURCE=api            # api | demo (padrão: api se COSTINTEL_API_URL existir)
 COSTINTEL_API_URL=http://localhost:8000
 COSTINTEL_API_KEY=costintel-dev-key
+# Atrás de proxy próprio: cabeçalho com o IP do visitante que o proxy sempre sobrescreve
+COSTINTEL_CLIENT_IP_HEADER=
 # Públicos (inlined no build)
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 NEXT_PUBLIC_SUPERSET_EMBED_URL=http://localhost:8088/superset/dashboard/1/?standalone=1
@@ -339,6 +346,9 @@ npm test              # Vitest: paridade do motor demo, primitivas numéricas e 
 npm run build
 npx playwright install chromium   # uma vez
 npm run e2e           # Playwright no build de produção em modo demo: fluxos, mobile e axe (WCAG 2.1 AA)
+# mesma suíte contra a stack do Docker (com RATE_LIMIT_ENABLED=false na API) ou um endereço publicado:
+E2E_DATA_SOURCE=api E2E_PORT=3000 npm run e2e
+E2E_BASE_URL=https://cost-intelligence-platform-demo.vercel.app npm run e2e
 ```
 
 ### CI (GitHub Actions)
@@ -361,8 +371,7 @@ npm run e2e           # Playwright no build de produção em modo demo: fluxos, 
 - Clean architecture por camadas no backend.
 - SOLID e DRY com separação clara de responsabilidades.
 - Contratos de API tipados e validação de domínio.
-- Design system consistente com foco em acessibilidade.
-- Documentação de decisões UX/UI em `frontend/UX_UI_DECISIONS.md`.
+- Direção visual em [DESIGN.md](DESIGN.md) e decisões de uso em [`frontend/UX_UI_DECISIONS.md`](frontend/UX_UI_DECISIONS.md).
 - Observabilidade com request id e logging contextual.
 - Segurança incremental para cenários reais de produção.
 

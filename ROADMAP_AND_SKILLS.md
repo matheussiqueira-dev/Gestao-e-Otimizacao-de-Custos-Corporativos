@@ -1,7 +1,7 @@
 # Roadmap, ferramentas e próximos passos
 
 > O que foi feito em cada fase, com quais ferramentas, e o que vem depois.
-> Referência: commit `4d590b2`, 27/12/2026. Contexto técnico em [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md); guias de implementação em [MASTER_EVOLUTION_PLAN.md](MASTER_EVOLUTION_PLAN.md).
+> Referência: versão 3.0.0, commit `c39d053`, 27/12/2026. Contexto técnico em [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md); guias de implementação em [MASTER_EVOLUTION_PLAN.md](MASTER_EVOLUTION_PLAN.md).
 
 **Regra de custo:** toda biblioteca, ferramenta ou integração precisa ser open source ou gratuita de forma permanente, sem período de teste, cartão ou créditos pagos.
 
@@ -15,6 +15,7 @@
 | 3. Mercado e features | Out. de 2026 | Projeção, explicação de desvios, meta de economia e filtros | [PR 6](https://github.com/matheussiqueira-dev/Gestao-e-Otimizacao-de-Custos-Corporativos/pull/6) |
 | Manutenção | Nov. e dez. de 2026 | mypy, fontes locais, CSV e correções de segurança | [`docs/EVOLUTION.md`](docs/EVOLUTION.md) |
 | 4. Documentação | Dez. de 2026 | Repositório público, code scanning ativo e estes três documentos | - |
+| 5. Segurança, interface e demonstração | Dez. de 2026 | Entrada limitada, Valkey, Superset 6.1, matriz, relatório, interface refeita e demo pública | [PR 49](https://github.com/matheussiqueira-dev/Gestao-e-Otimizacao-de-Custos-Corporativos/pull/49), [PR 50](https://github.com/matheussiqueira-dev/Gestao-e-Otimizacao-de-Custos-Corporativos/pull/50) e [PR 51](https://github.com/matheussiqueira-dev/Gestao-e-Otimizacao-de-Custos-Corporativos/pull/51) |
 
 ## 2. O que foi feito em cada fase
 
@@ -71,6 +72,18 @@ A fase também incluiu Ruff, Dependabot, CodeQL e Trivy.
 - Licença MIT.
 - Estes três documentos, conferidos contra o código e a CI.
 
+### Fase 5: segurança, interface e demonstração
+
+- Doze achados de segurança confirmados por teste e corrigidos. A lista está em [`docs/EVOLUTION.md`](docs/EVOLUTION.md#11-revisão-de-segurança-de-27122026).
+- Redis trocado por Valkey e Superset atualizado para a 6.1, validados na stack do Docker.
+- Matriz de centro por mês, relatório para impressão e cruzamento de custo por duas dimensões.
+- Interface refeita em todas as telas, conforme o [DESIGN.md](DESIGN.md).
+- [Demonstração pública](https://cost-intelligence-platform-demo.vercel.app) na Vercel, no plano Hobby.
+
+![Painel e simulações, antes e depois](docs/images/antes-e-depois.png)
+
+**Técnicas:** teste que falha antes de cada correção; revisão de código por PR; axe, teclado, zoom e impressão no Playwright; totais recalculados fora da aplicação.
+
 ## 3. Ferramentas e bibliotecas
 
 ### 3.1 Ferramentas de trabalho
@@ -79,9 +92,11 @@ A fase também incluiu Ruff, Dependabot, CodeQL e Trivy.
 |---|---|---|
 | Assistente | Claude Code | Análise, implementação, testes e documentação, com decisões do autor |
 | Skill | `vercel:next-upgrade` | Migração do Next.js 14 para o 16 |
+| Skill | [anti-slop](https://github.com/miqdadbadjuber/anti-slop) (MIT) | Revisão de interface e texto; uso local, fora do repositório |
+| Hospedagem | Vercel, plano Hobby | Demonstração pública, uso pessoal e não comercial |
 | Navegador integrado | Painel do Claude | Validação visual, responsividade e rede |
 | Repositório | Git e GitHub CLI | Branches, PRs, CI e configurações |
-| Ambiente | Docker Compose | PostgreSQL, Redis e stack completa |
+| Ambiente | Docker Compose | PostgreSQL, Valkey e stack completa |
 
 ### 3.2 Bibliotecas do produto
 
@@ -91,8 +106,8 @@ A fase também incluiu Ruff, Dependabot, CodeQL e Trivy.
 | Servidor | Uvicorn | BSD-3-Clause |
 | PostgreSQL | Psycopg 3 | LGPL-3.0 |
 | Datas | python-dateutil | Apache-2.0 ou BSD |
-| Web | Next.js, React, Chart.js, react-chartjs-2 | MIT |
-| Fontes | Space Grotesk e Source Serif 4, via Fontsource | OFL-1.1 |
+| Web | Next.js, React | MIT |
+| Fonte | IBM Plex Sans, via Fontsource | OFL-1.1 |
 
 ### 3.3 Qualidade e segurança
 
@@ -112,43 +127,32 @@ A fase também incluiu Ruff, Dependabot, CodeQL e Trivy.
 | Serviço | Licença | Observação |
 |---|---|---|
 | PostgreSQL 16 | PostgreSQL License | - |
-| Superset 3.1.1 (opcional) | Apache-2.0 | Versão antiga, atualização pendente |
-| Redis 7 | RSALv2 ou SSPLv1 a partir da 7.4 | **Gratuito, mas não é open source pela definição da OSI** |
-
-A [licença do Redis mudou na versão 7.4](https://redis.io/legal/licenses/), e a tag `redis:7` acompanha as versões novas. O uso continua gratuito. Para manter tudo open source, a sugestão é avaliar o [Valkey](https://valkey.io/), de licença BSD.
+| Superset 6.1 (opcional) | Apache-2.0 | - |
+| Valkey 9 | BSD-3-Clause | Substituiu o Redis, cuja licença mudou na 7.4 |
 
 ## 4. Próximos passos
 
 A ordem considera risco, valor e dependências. Esforço: **P** até um dia, **M** alguns dias, **G** mais de uma semana. São estimativas para uma pessoa.
 
-### Agora: fechar pendências
-
-| # | Item | Esforço | Pronto quando |
-|---|---|---|---|
-| 1 | Rever a CI manual, já que os runners padrão ficaram gratuitos | P | Decisão registrada |
-| 2 | Trocar o Redis pelo Valkey e atualizar o Superset | M | Stack completa validada em Docker |
-
-### Depois: da demonstração ao produto
+### Da demonstração ao produto
 
 | # | Item | Esforço | Guia |
 |---|---|---|---|
-| 3 | Publicar a demonstração | P | [4.1](MASTER_EVOLUTION_PLAN.md#41-publicar-a-demonstração) |
-| 4 | Importar CSV e Excel | G | [4.2](MASTER_EVOLUTION_PLAN.md#42-importar-dados-em-csv-e-excel) |
-| 5 | Matriz de centro × mês | M | [4.3](MASTER_EVOLUTION_PLAN.md#43-matriz-de-centro--mês) |
-| 6 | Alertas de orçamento e anomalia | M | [4.4](MASTER_EVOLUTION_PLAN.md#44-alertas-de-orçamento-e-anomalia) |
-| 7 | Relatório executivo em PDF | M | [4.5](MASTER_EVOLUTION_PLAN.md#45-relatório-executivo-em-pdf) |
+| 1 | Importar CSV e Excel | G | [4.2](MASTER_EVOLUTION_PLAN.md#42-importar-dados-em-csv-e-excel) |
+| 2 | Alertas de orçamento e anomalia | M | [4.4](MASTER_EVOLUTION_PLAN.md#44-alertas-de-orçamento-e-anomalia) |
+
+A CI continua com disparo manual, por decisão registrada em `docs/EVOLUTION.md`.
 
 ### Mais adiante: uso corporativo
 
 | # | Item | Esforço | Guia |
 |---|---|---|---|
-| 8 | Login, papéis e organizações | G | [4.6](MASTER_EVOLUTION_PLAN.md#46-login-papéis-e-organizações) |
-| 9 | Cenários compartilhados no servidor | M | [4.7](MASTER_EVOLUTION_PLAN.md#47-cenários-compartilhados) |
-| 10 | Métricas e rastreamento | M | [4.8](MASTER_EVOLUTION_PLAN.md#48-métricas-e-rastreamento) |
-| 11 | Valores decimais de ponta a ponta | M | [3.2](MASTER_EVOLUTION_PLAN.md#32-valores-monetários-exatos) |
-| 12 | Definição única das regras analíticas | G | [3.1](MASTER_EVOLUTION_PLAN.md#31-uma-única-definição-para-as-regras-analíticas) |
+| 3 | Login, papéis e organizações | G | [4.6](MASTER_EVOLUTION_PLAN.md#46-login-papéis-e-organizações) |
+| 4 | Cenários compartilhados no servidor | M | [4.7](MASTER_EVOLUTION_PLAN.md#47-cenários-compartilhados) |
+| 5 | Métricas e rastreamento | M | [4.8](MASTER_EVOLUTION_PLAN.md#48-métricas-e-rastreamento) |
+| 6 | Definição única das regras analíticas | G | [3.1](MASTER_EVOLUTION_PLAN.md#31-uma-única-definição-para-as-regras-analíticas) |
 
-O login (8) precisa vir antes dos cenários compartilhados (9) e de qualquer dado real.
+O login (3) precisa vir antes dos cenários compartilhados (4) e de qualquer dado real.
 
 ## 5. Critérios para aceitar uma mudança
 

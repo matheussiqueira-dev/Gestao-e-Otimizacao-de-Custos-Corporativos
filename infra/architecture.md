@@ -13,12 +13,12 @@
 ## Fase 3 - Backend
 - API FastAPI por camadas.
 - Endpoints de agregação, simulação, desperdício e anomalias.
-- Cache Redis para consultas pesadas.
+- Cache Valkey para consultas pesadas.
 
 ## Fase 4 - Frontend
-- Dashboard executivo com filtros e gráficos interativos.
-- Tela de simulação com sliders e inputs.
-- Página de integração BI embed.
+- Painel com filtros na URL, projeção, causas do desvio e matriz de centro por mês.
+- Simulações por meta de economia ou cortes manuais.
+- Relatório para impressão e cruzamento de custos por duas dimensões.
 
 ## Fase 5 - BI
 - Blueprint de dashboards no Superset.

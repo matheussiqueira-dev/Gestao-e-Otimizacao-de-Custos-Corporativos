@@ -1,19 +1,21 @@
 # Plano de Evolução — gestao-e-otimizacao-de-custos-corporativos
 
-> Documento vivo, revisado semanalmente. Última revisão: 2026-12-22.
+> Documento vivo, revisado semanalmente. Última revisão: 2026-12-27.
 > Regra central: nenhuma mudança entra sem estar ligada a um objetivo desta página e sem manter ou melhorar as métricas da seção 2.
 
 ## 1. Identidade do projeto
 
 - **Propósito:** plataforma de gestão e otimização de custos corporativos para CFOs, controllers e operações: custos por centro, projeto e categoria, desvio orçado × realizado, ranking de desperdício, anomalias por z-score, quick wins e simulação de cortes com comparação de cenários.
 - **Tipo:** monorepo full-stack (API REST + web app) com camada de BI opcional.
-- **Stack:** backend Python 3.12 (`python:3.12-slim`), FastAPI 0.162.0, Starlette 1.8.0, SQLAlchemy 2.1.6, `psycopg[binary]` 3.3.6, Redis 8.1.0, Alembic, Ruff, mypy 2.4.1 (plugin do Pydantic), pytest com `pytest-cov`; frontend Next.js 16.4.6 (App Router, Turbopack), React 19.3.1, TypeScript 5.9.3, Chart.js 4.6.1 + `react-chartjs-2` 5.3.1, ESLint 10.13.0, Vitest 5.0.5, Playwright 1.64.1; infraestrutura PostgreSQL 16, Redis 7 e Apache Superset 3.1.1 (profile `bi`) via Docker Compose.
+- **Stack:** backend Python 3.12 (`python:3.12-slim`), FastAPI 0.168.4, SQLAlchemy 2.1, psycopg 3, cliente `redis` 8.2.1, Alembic, Ruff, mypy 2.4.1 (plugin do Pydantic), pytest com `pytest-cov`; frontend Next.js 16.5.3 (App Router, Turbopack), React 19.3.1, TypeScript 5.9.3, ESLint, Vitest 5.1.2, Playwright 1.66.1; infraestrutura PostgreSQL 16, Valkey 9.1 e Apache Superset 6.1.0 (profile `bi`) via Docker Compose.
 - **Gerenciador de pacotes:** pip com versões fixadas (`backend/requirements.txt`, `requirements-dev.txt`, `requirements.lock`); npm (`frontend/package-lock.json`).
-- **Deploy:** Docker Compose local; o frontend também roda sozinho em modo demonstração (`COSTINTEL_DATA_SOURCE=demo`), sem URL pública registrada.
-- **Estrutura:** `backend/app/` (`api/v1` rotas e escopos, `services` regras de domínio, `repositories` SQL agregado, `core` config/cache/segurança/middlewares, `models`, `schemas`, `db`); `backend/tests/` (testes com repositório falso); `frontend/app/` (`/`, `/dashboard`, `/simulacoes`, `/bi`), `frontend/components/`, `frontend/lib/` (cliente HTTP, tipos, cenários em `localStorage`); `db/` (`schema.sql`, `bi_views.sql`, `seeds/seed_data.sql`); `bi/superset/`; `infra/architecture.md`.
+- **Deploy:** Docker Compose local; o frontend também roda sozinho em modo demonstração (`COSTINTEL_DATA_SOURCE=demo`), publicado em https://cost-intelligence-platform-demo.vercel.app (Vercel Hobby, a partir de `main`).
+- **Estrutura:** `backend/app/` (`api/v1` rotas e escopos, `services` regras de domínio, `repositories` SQL agregado, `core` config/cache/segurança/middlewares, `models`, `schemas`, `db`); `backend/tests/` (testes com repositório falso); `frontend/app/` (`/`, `/dashboard`, `/simulacoes`, `/relatorio`, `/bi`), `frontend/components/`, `frontend/lib/` (cliente HTTP, tipos, cenários em `localStorage`); `db/` (`schema.sql`, `bi_views.sql`, `seeds/seed_data.sql`); `bi/superset/`; `infra/architecture.md`.
 - **Comandos:** install `pip install -r backend/requirements-dev.txt -c backend/requirements.lock` e `cd frontend && npm ci` · dev `docker compose up --build -d` ou `uvicorn app.main:app --reload --port 8000` + `npm run dev` · lint `ruff check . && ruff format --check .` e typecheck `mypy` (backend) e `npm run lint` (frontend) · typecheck `npm run typecheck` · test `python -m pytest --cov=app` e `npm run test:coverage` · e2e `npm run e2e` · build `npm run build`
 
 ## 2. Estado atual (baseline)
+
+**Em 2026-12-27 (`c39d053`):** backend com 124 testes e 85% de cobertura; frontend com 575 testes e 84% de linhas; e2e 59 de 59 no build local e na demo publicada, e 56 de 56 na stack do Docker antes dos 3 últimos testes; paridade em 475 casos; CI e CodeQL aprovados. A tabela abaixo é o registro de 2026-12-22.
 
 | Verificação | Comando | Resultado | Data |
 | --- | --- | --- | --- |
@@ -48,7 +50,7 @@ Cada objetivo tem métrica, baseline e meta. Atingida a meta, o objetivo sai do 
 | O2 | Cobertura de testes | Medir e ampliar cobertura | cobertura de linhas do backend; nº de testes do frontend | não medida; 0 | ≥ 80% em `services/`; ≥ 10 testes de frontend (formatação, cliente HTTP, cenários) | P1 | monitorado (meta atingida: 95% em `services/`, 471 testes) |
 | O3 | Segurança | Fechar vulnerabilidades e remover chave do navegador | critical+high (prod); ocorrências de `X-API-Key` em `.next/static` | frontend 4, `starlette` 7 avisos; 2 chunks | 0 critical/high no backend; frontend sem critical; 0 ocorrências | P0 | monitorado (meta atingida em `4eaef32`: 0 high/critical, 0 ocorrências) |
 | O4 | Performance | Manter o peso das páginas analíticas | First Load JS de `/dashboard` | 160 kB | ≤ 160 kB após as mudanças | P2 | monitorado |
-| O5 | Qualidade/Manutenibilidade | Exatidão monetária e lint/tipos no backend | conversões `float` em `cost_repository.py`; erros de `ruff`/`mypy` | 5 conversões; sem linter | 0 conversões (`Decimal` até o JSON); `ruff check` e `mypy app` com 0 erros | P1 | ativo (Ruff e mypy em 0 desde 2026-11-10; restam 10 conversões, B6 aguarda o dono) |
+| O5 | Qualidade/Manutenibilidade | Exatidão monetária e lint/tipos no backend | conversões `float` em `cost_repository.py`; erros de `ruff`/`mypy` | 5 conversões; sem linter | 0 conversões (`Decimal` até o JSON); `ruff check` e `mypy app` com 0 erros | P1 | monitorado (Ruff e mypy em 0; meta de conversões revista em 2026-12-27: testes de centavos provam que o `float` arredondado não altera os totais, ver B6) |
 | O6 | Dados e UX | Dados honestos e leitura de desvio | rótulo "Dados sintéticos"; violações axe serious/critical | ausente; axe não executado | rótulo e explicação das 2 anomalias plantadas em `/dashboard` e `/simulacoes`; 0 violações | P1 | monitorado (meta atingida em 2026-11-03, `bd6c3c2`; axe no e2e desktop PASS) |
 
 ## 5. Guardrails
@@ -70,18 +72,18 @@ Cada objetivo tem métrica, baseline e meta. Atingida a meta, o objetivo sai do 
 - [x] **B3 (P0, O3)** (2026-10-26, `4eaef32`; recusa iniciar em produção com valores padrão) Exigir credenciais fortes fora de `ENVIRONMENT=development` em `backend/app/core/config.py` (`api_key_value`, `allowed_hosts="*"`, `AUTH_ENABLED=false`) e mover segredos do Superset para variáveis — testes pytest falham ao iniciar com valores padrão em produção.
 - [x] **B4 (P0, O1)** (2026-10-26, `4eaef32`; jobs backend, frontend e docker) Criar workflow de CI com jobs `api` (pytest, `pip-audit`) e `web` (`npm ci`, lint, `tsc --noEmit`, build) — dois jobs verdes no PR.
 - [x] **B5 (P1, O1)** (2026-11-03, `82b543f`; `@fontsource-variable`, OFL-1.1, com as mesmas famílias) Trocar `next/font/google` por fontes locais (ou fonte do padrão do portfólio) — `npm run build` passa sem acesso a `fonts.googleapis.com`.
-- [ ] **B6 (P1, O5)** (adiado em 2026-11-03: atravessa 7 serviços, schemas e o snapshot de paridade da demo; ver seção 9) Manter `Decimal` do banco ao JSON em `backend/app/repositories/cost_repository.py` — teste com soma de valores fracionários sem erro de centavo; 0 chamadas `float(` no arquivo.
+- [x] **B6 (P1, O5)** (encerrado em 2026-12-27 sem trocar o tipo: `test_money_precision.py` compara com `Decimal` e não acha diferença de centavo; histórico: adiado em 2026-11-03 porque atravessa 7 serviços, schemas e o snapshot de paridade da demo; ver seção 9) Manter `Decimal` do banco ao JSON em `backend/app/repositories/cost_repository.py` — teste com soma de valores fracionários sem erro de centavo; 0 chamadas `float(` no arquivo.
 - [x] **B7 (P1, O6)** (2026-11-03, `bd6c3c2`; `DemoBanner` no layout, presente nas duas telas) Rotular "Dados sintéticos" e explicar as anomalias plantadas (CC-OPS +18% desde set/2025; CC-MKT/Viagens +75% em nov/2025) — texto visível nas duas telas; teste de renderização.
 - [x] **B8 (P1, O1)** (2026-10-26, `4eaef32`; multi-stage standalone) Corrigir `frontend/Dockerfile` para `npm ci`, `next build` e `next start` (multi-stage) — `docker build` gera imagem que serve o build de produção.
 - [x] **B9 (P1, O6)** (2026-10-26, `4eaef32`; mensagens legíveis e "Tentar novamente") Exibir erro humano com "Tentar novamente" em vez de `API error ({status}): {corpo}` (`frontend/lib/api.ts`, `dashboard/page.tsx`) — teste do cliente cobre 4xx/5xx sem expor o corpo.
 - [x] **B10 (P2, O2)** (2026-11-03, `9e7b4db`; `pytest-cov` e rotas em `4eaef32`, mínimo de 80% adicionado agora) Configurar `pytest-cov` com limite mínimo e testes de rota via `TestClient` para escopos (`costs:read`, `simulations:write`) — cobertura publicada no CI; casos negativos de escopo passando.
 - [x] **B11 (P2, O2)** (2026-10-26, `4eaef32`; Vitest, sem Testing Library; 471 testes) Adicionar Vitest e Testing Library no frontend para `lib/api.ts`, `lib/scenario-storage.ts` e formatadores — ≥ 10 testes verdes no CI.
 - [x] **B12 (P2, O5)** (2026-11-10, `9047381`; mypy com plugin do Pydantic e passo no CI; 33 → 0 erros sem `type: ignore`; Ruff e `typecheck` do frontend desde `4eaef32`) Adotar `ruff` e `mypy` no backend e script `typecheck` no frontend — 0 erros nos três.
-- [ ] **B13 (P2, O6)** (parcial: `metadataBase` usa `NEXT_PUBLIC_SITE_URL`) Substituir o gráfico de rosca por barras ordenadas e definir a URL real — nenhum `Doughnut` importado; metadata com domínio válido.
-- [ ] **B15 (P2, O6)** Adicionar ícone do site (`app/icon.svg`) — `/favicon.ico` deixa de responder 404; e2e `mobile` com o Chrome do sistema sem erro de console.
+- [x] **B13 (P2, O6)** (2026-12-27, PR 51) Substituir o gráfico de rosca por barras ordenadas e definir a URL real — nenhum `Doughnut` importado; metadata com domínio válido.
+- [x] **B15 (P2, O6)** (2026-12-27, PR 51) Adicionar ícone do site (`app/icon.svg`) — `/favicon.ico` deixa de responder 404; e2e `mobile` com o Chrome do sistema sem erro de console.
 - [x] **B16 (P0, O3)** (2026-12-15, `dabe38a`; achado deste ciclo; só lockfile, sem major) Atualizar o Vite transitivo do Vitest (8.3.5 → 8.4.3) para fora da faixa do GHSA-p4f5-76q4-ffq7 (critical; servidor de desenvolvimento exposto na rede) — lint, typecheck, 474 testes, build e `npm audit` sem piora.
 - [x] **B17 (P0, O3)** (2026-12-22, `13ff9b7`; achado deste ciclo; minor na mesma major) Atualizar `next` e `eslint-config-next` 16.4.6 → 16.5.3 pela release de segurança de 2026-12-15 (5 high, entre eles DoS por `HEAD` em Route Handler com streaming; a linha 16.4 não recebeu patch) e `semver` para 6.3.2/7.8.6 — lint, typecheck, 474 testes, build e e2e sem piora; `npm audit` com dev 10 → 2 moderate.
-- [ ] **B14 (P3, O5)** (parcial: `LICENSE` MIT adicionada em 2026-12-27; falta unificar a versão) Adicionar `LICENSE` e unificar versão do produto (frontend 1.0.0 × API 1.2.0) — arquivo presente; mesma versão em `package.json` e `config.py`.
+- [x] **B14 (P3, O5)** (2026-12-27: `LICENSE` MIT e versão única 3.0.0, conferida por teste) Adicionar `LICENSE` e unificar versão do produto (frontend 1.0.0 × API 1.2.0) — arquivo presente; mesma versão em `package.json` e `config.py`.
 
 ## 7. Radar técnico
 
@@ -121,28 +123,33 @@ Itens a pesquisar e reavaliar toda semana (novas versões, bibliotecas, prática
 
 | # | Feature | Valor para o usuário/portfólio | Risco | Status (proposta / aprovada / implementada / descartada) |
 | --- | --- | --- | --- | --- |
-| F1 | Matriz centro de custo × mês com desvio contra orçamento e tabela alternativa | mostra de relance onde o orçamento estourou | baixo | proposta |
+| F1 | Matriz centro de custo × mês com desvio contra orçamento e tabela alternativa | mostra de relance onde o orçamento estourou | baixo | implementada (2026-12-27: endpoint no PR 50, tela no PR 51) |
 | F2 | Modo demonstração com snapshot estático da API (sem Postgres/Redis/Superset) | permite publicar a demo sem infraestrutura paga | médio (paridade com a API) | implementada (`4eaef32`) |
 | F3 | Exportação CSV de cenários e da variação orçamentária | leva a decisão para planilha e reunião | baixo | implementada (2026-11-03, `f54b47c`; 1 teste) |
 | F4 | Persistência de cenários no servidor (`POST /simulations`) com escopo `simulations:write` | biblioteca de cenários compartilhada entre usuários | médio | proposta |
 | F5 | Explicação de anomalia (valor esperado, z-score, contribuição por categoria) | torna a detecção auditável | baixo | implementada em parte (2026-11-17, `cab1b5c`: colunas Esperado e Excesso e legenda do método na tabela; contribuição por categoria exige mudança no backend e no snapshot da demo) |
 | F6 | Exportação CSV das anomalias (valor, esperado, excesso, desvio padrão e z-score), com neutralização de fórmulas | leva a auditoria da detecção para planilha; complementa F3 e F5 | baixo (só frontend, sem mudança de API) | implementada (2026-12-08, `61b5b35`; 2 testes) |
 
-## 9. Decisões pendentes do dono
+## 9. Decisões
 
-- Nome exibido único: "Cost Intelligence Platform", "Cost Command Center" ou "Gestão e Otimização de Custos Corporativos"?
-- Publicar como modo demonstração (frontend com snapshot) ou hospedar a API com dados sintéticos?
-- B6: vale levar `Decimal` por todos os serviços e pelo snapshot de paridade, ou basta arredondar a saída em duas casas e encerrar o item? É um risco baixo em valores de `Numeric(14,2)`, com mudança grande.
-- Aplicar o padrão visual do portfólio em lugar do tema claro com Space Grotesk e Source Serif 4?
-- Unificar a versão do produto entre frontend (1.0.0) e API (2.1.0)?
-- B15 (ícone do site) está ligado a O6, que já é monitorado: manter B15 como melhoria fora do ciclo ou reabrir O6?
-- Disparar manualmente `CI` e `CodeQL` (Actions → Run workflow) para validar o passo novo de mypy, já que não rodam mais em push.
-- O Dependabot rodou em 2026-11-17 uma atualização de `next` (PR não conferido), já coberta por `05f6087`: fechar o PR correspondente, se existir, após o push.
-- Completar F5 com contribuição por categoria (muda schema da API e snapshot de paridade da demo)?
-- Next.js 16.5.3 aplicado em `13ff9b7`: fechar o PR do Dependabot de `next`, se aberto. Disparar `CI` manualmente para validar build e e2e com Chromium do Playwright.
-- PRs abertos do Dependabot com CI vermelho (`python-3.15-slim` e grupo pip de 2026-11-02): revisar antes de aceitar.
-- PR #33 do Dependabot (`minimatch`, `eslint`, `typescript-eslint`) zera os 9 moderate de dev: aceitar após disparar o CI. PRs #34 a #37 (minors e `codeql-action`) aguardam revisão; #19, #20 e #22 são majors (Python 3.15, Node 25, `@types/node` 26).
-- F1 (matriz centro × mês) exige endpoint novo e mudança no snapshot de paridade da demo: aprovar como feature de risco médio ou descartar?
+Tomadas em 2026-12-27:
+
+| Tema | Decisão | Motivo |
+| --- | --- | --- |
+| Nome | Cost Intelligence Platform em toda a interface | Já era o nome do repositório e da API |
+| Publicação | Frontend em modo demonstração, na Vercel | Sem custo, banco ou chave para proteger |
+| B6 (`Decimal`) | Encerrar com testes de centavos | A troca atingiria todos os serviços sem mudar um total |
+| Cache | Valkey 9.1 no lugar do Redis 7 | Licença BSD e mesmo protocolo |
+| Superset | Atualizar para a 6.1 e manter opcional | A 3.1.1 não tinha mais suporte; a tela Explorar não depende dele |
+| Versão | 3.0.0 no frontend e na API | Uma fonte por pacote, com teste de igualdade |
+| Visual | Direção própria, em `DESIGN.md` | Ferramenta financeira densa, sem fundos e cartões decorativos |
+| Limite por visitante | Identificador derivado do IP, só de cabeçalho confiável | Antes, todos dividiam a mesma cota |
+| CI | Continua com disparo manual | Pedido do dono |
+
+Pendentes do dono:
+
+- PRs abertos do Dependabot: revisar um a um. As versões majors (Python 3.15, Node 25, TypeScript 7) pedem validação própria.
+- F5: incluir a contribuição por categoria nas anomalias? Muda o contrato da API e as respostas gravadas.
 
 ## 10. Registro semanal
 
@@ -157,3 +164,25 @@ Itens a pesquisar e reavaliar toda semana (novas versões, bibliotecas, prática
 | 2026-12-08 | Ruff, mypy, pytest com cobertura, `pip-audit`, lint, typecheck, Vitest com cobertura, build, audit e e2e com o Chrome do sistema; CI só sob demanda (não disparado; nenhum run novo); backlog sem item elegível (B6/B14 aguardam o dono; B13/B15 em objetivo monitorado); feature de risco baixo F6 | `61b5b35` CSV das anomalias (F6) | frontend 472 → 474 testes, 76,42% → 76,53% de linhas; backend 39 testes, 83,21%; prod audit 0; dev 9 moderate; e2e 23/27 (mesmas 4 falhas de favicon) | `next` 16.5.x após a release de 2026-12-15; PR #33; B6 e B14 aguardam o dono |
 | 2026-12-15 | Ruff, mypy, pytest com cobertura, `pip-audit`, lint, typecheck, Vitest com cobertura, build, audit e e2e com o Chrome do sistema; CI só sob demanda (não disparado); backlog sem item elegível (B6/B14 aguardam o dono; B13/B15 em objetivo monitorado); nenhuma feature (F1 e o restante de F5 exigem endpoint novo e snapshot da demo, risco médio); patch de segurança do Next.js ainda não publicado; Vite transitivo em faixa critical fora do `npm audit` | `dabe38a` Vite transitivo 8.4.3 (B16) | sem piora: backend 39 testes, 83,21%; frontend 474 testes, 76,53%; prod audit 0; dev 9 moderate; e2e 23/27 (mesmas 4 falhas de favicon); Vite 8.3.5 → 8.4.3 | `next` 16.5.x corrigido assim que publicado; PR #33; B6 e B14 aguardam o dono |
 | 2026-12-22 | Ruff, mypy, pytest com cobertura, `pip-audit`, lint, typecheck, Vitest com cobertura, build, audit e e2e com o Chrome do sistema; CI só sob demanda (não disparado); backlog sem outro item elegível (B6/B14 aguardam o dono; B13/B15 em objetivo monitorado); nenhuma feature (F1 e o restante de F5 exigem endpoint novo, risco médio) | `13ff9b7` Next.js 16.5.3 e `semver` corrigido (B17) | sem piora: backend 39 testes, 83,21%; frontend 474 testes, 76,53%; prod audit 1 → 0; dev 10 → 2 moderate; e2e 23/27 (mesmas 4 falhas de favicon) | B6 e B14 aguardam o dono; PR #33 |
+| 2026-12-27 | Revisão de segurança, revisão de código por PR, suíte completa, e2e na demo local, na stack do Docker e na demo publicada, CI e CodeQL | PR 49 segurança; PR 50 Valkey, Superset, matriz e versão; PR 51 interface; demo publicada | backend 50 → 124 testes, 84% → 85%; frontend 474 → 575 testes, 77% → 84% de linhas; e2e 27 → 59; JavaScript total de `/dashboard` 234 → 159 KB | Importação de CSV e Excel; PRs do Dependabot |
+
+## 11. Revisão de segurança de 27/12/2026
+
+Todos os achados foram reproduzidos por teste antes da correção e corrigidos no PR 49.
+
+| ID | Gravidade | Achado | Correção |
+| --- | --- | --- | --- |
+| SEG-001 | Alta | Uma data extrema na projeção da demo gerava uma resposta desproporcional | Datas e períodos limitados na API e na demo |
+| SEG-002 | Média | Listas e textos longos geravam respostas de erro muito maiores que o pedido | Limite de itens e de tamanho; erro sem repetir a entrada |
+| SEG-003 | Média | O corpo era lido por inteiro antes da conferência do limite | Leitura interrompida ao passar de 64 KB |
+| SEG-004 | Média | Todos os visitantes dividiam um único limite de requisições | Limite por visitante no BFF, com teto para o gateway na API |
+| SEG-005 | Média | Páginas sem CSP e sem outros cabeçalhos de segurança | CSP com nonce e demais cabeçalhos em todas as páginas |
+| SEG-006 | Baixa | Datas e identificadores fora da faixa causavam erro 500 | Validação com resposta 422 |
+| SEG-007 | Baixa | Chave de API com caracteres não ASCII causava erro 500 | Comparação segura, com resposta 401 |
+| SEG-008 | Baixa | O identificador de requisição do cliente era aceito sem limite | Formato e tamanho restritos |
+| SEG-009 | Baixa | Documentação da API e nome do ambiente visíveis em produção | Expostos só fora de produção |
+| SEG-010 | Baixa | Respostas 401 e 403 da API chegavam ao visitante | O BFF responde indisponibilidade, sem detalhe interno |
+| SEG-011 | Baixa | Valores recebidos eram gravados em log | Log sem o conteúdo da entrada |
+| SEG-012 | Baixa | Lacunas na neutralização de fórmulas em CSV e na leitura de cenários salvos | Regra ampliada e validação do conteúdo salvo |
+
+**Riscos aceitos:** o contador de limite fica na memória de cada instância; `style-src-attr 'unsafe-inline'` permanece para larguras calculadas nas tabelas. **Fora do escopo:** login, organizações e dados reais. A revisão reduz o risco conhecido e não garante ausência de falhas.

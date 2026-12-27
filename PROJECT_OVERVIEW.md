@@ -1,6 +1,6 @@
 # Cost Intelligence Platform: visão geral do projeto
 
-> O que o sistema faz, como faz e como foi modernizado. Referência: commit `4d590b2`, 27/12/2026.
+> O que o sistema faz, como faz e como foi modernizado. Referência: versão 3.0.0, commit `c39d053`, 27/12/2026.
 > Documentos irmãos: [ROADMAP_AND_SKILLS.md](ROADMAP_AND_SKILLS.md) (fases, ferramentas e próximos passos) e [MASTER_EVOLUTION_PLAN.md](MASTER_EVOLUTION_PLAN.md) (plano executivo e guias de implementação). Para instalar e rodar, veja o [README](README.md).
 
 ## 1. O que o produto resolve
@@ -14,7 +14,9 @@ A plataforma apoia CFOs, controllers e líderes de operação em quatro pergunta
 | Por que estamos fora do orçado? | Desvio decomposto por categoria e por mês, com narrativa gerada por regras | `/dashboard` |
 | O que cortar para voltar ao orçado? | Simulação de cortes, comparação de cenários e meta de economia (*goal seek*) | `/simulacoes` |
 
-O dashboard também traz ranking de desperdício, anomalias, *quick wins* e exportação em CSV. A página `/bi` incorpora um painel do Apache Superset, que é opcional.
+O painel também traz a matriz de centro por mês, valores fora do padrão, oportunidades de corte e exportação em CSV. `/relatorio` monta o resumo executivo para impressão. `/bi` cruza o custo por duas dimensões e incorpora um painel do Apache Superset, quando configurado.
+
+**Demonstração pública:** [cost-intelligence-platform-demo.vercel.app](https://cost-intelligence-platform-demo.vercel.app), sem login.
 
 **Os dados são sintéticos.** O seed tem 5 centros de custo, 4 projetos, 8 categorias, 325 lançamentos e 120 linhas de orçamento. Duas anomalias foram plantadas de propósito, e a interface avisa isso no modo demonstração.
 
@@ -31,7 +33,7 @@ flowchart LR
   B[Navegador] -->|"/api/v1/* na mesma origem"| G["BFF Next.js<br/>allowlist, limite de corpo"]
   G -->|"modo api: chave só no servidor"| A[FastAPI]
   G -->|"modo demo"| D["Motor em TypeScript<br/>dataset sintético"]
-  A --> R[(Redis: cache)]
+  A --> R[(Valkey: cache)]
   A --> P[(PostgreSQL 16)]
   S["Superset (opcional)"] --> P
 ```
@@ -40,7 +42,7 @@ flowchart LR
 
 | Modo | Quem responde | Para que serve |
 |---|---|---|
-| `api` | FastAPI, PostgreSQL e Redis | Execução completa, via Docker Compose |
+| `api` | FastAPI, PostgreSQL e Valkey | Execução completa, via Docker Compose |
 | `demo` | Motor em TypeScript, no próprio servidor Next.js | Demonstração sem banco, cache ou API |
 
 A escolha fica em [`data-source.ts`](frontend/lib/server/data-source.ts). A variável `COSTINTEL_DATA_SOURCE` decide. Sem ela, vale `api` quando `COSTINTEL_API_URL` existe e `demo` quando não existe. Para a interface, nada muda.
@@ -60,17 +62,17 @@ Os serviços recebem o repositório pelo construtor. Por isso, os testes de regr
 ### 2.3 Organização do frontend
 
 - `app/`: páginas e a rota do BFF.
-- `features/`: código por domínio (`dashboard`, `simulations`, `budget`), com a lógica pura separada dos componentes.
+- `features/`: código por domínio (`dashboard`, `simulations`, `budget`, `report`, `explore`, `home`), com a lógica pura separada dos componentes.
 - `lib/server/`: gateway, proxy e motor de demonstração. Nada disso vai para o navegador.
 - `components/`: gráficos, navegação e elementos comuns.
 
 ### 2.4 Caminho de uma requisição no modo `api`
 
 1. O navegador chama `/api/v1/...` na própria origem.
-2. O [gateway](frontend/lib/server/api-gateway.ts) aceita só 15 rotas, confere o método e limita o corpo a 64 KB.
+2. O [gateway](frontend/lib/server/api-gateway.ts) aceita só 16 rotas, confere o método, limita as requisições por visitante e interrompe a leitura do corpo em 64 KB.
 3. O [proxy](frontend/lib/server/backend-proxy.ts) anexa a chave da API, que existe apenas no servidor, e aplica timeout de 15 segundos.
 4. A API valida a chave e o escopo da rota, por exemplo `analytics:read`.
-5. O Redis responde se houver cache. Se ele estiver fora do ar, a requisição segue para o banco.
+5. O Valkey responde se houver cache. Se ele estiver fora do ar, a requisição segue para o banco.
 6. O serviço calcula a resposta, e o Pydantic valida o formato.
 
 ## 3. Como os cálculos funcionam
@@ -95,7 +97,7 @@ Detalhes que afetam a leitura dos números:
 
 O motor de demonstração reimplementa os serviços Python em TypeScript. O risco óbvio é as duas versões divergirem com o tempo. Três mecanismos evitam isso:
 
-1. **Respostas gravadas.** Um [script](backend/scripts/demo_snapshot.py) registra 431 chamadas reais à API com PostgreSQL, sendo 410 de sucesso e 21 de erro. O Vitest exige do motor o mesmo resultado, número por número.
+1. **Respostas gravadas.** Um [script](backend/scripts/demo_snapshot.py) registra 475 chamadas reais à API com PostgreSQL, sendo 444 de sucesso e 31 de erro. O Vitest exige do motor o mesmo resultado, número por número.
 2. **Aritmética portada.** `sum`, `fsum`, `pstdev` e `round` do Python dão resultados diferentes dos equivalentes ingênuos em JavaScript. Em [`pymath.ts`](frontend/lib/server/demo/pymath.ts), eles foram portados bit a bit e são testados contra vetores gerados pelo CPython.
 3. **Verificação na CI.** O job do backend gera de novo o dataset e as respostas. Se algo mudou sem atualizar a demo, ele falha.
 
@@ -108,8 +110,10 @@ O custo dessa escolha é manter cada regra em duas linguagens. A alternativa de 
 | Chave fora do navegador | O BFF injeta a chave no servidor |
 | Autorização | API key com escopos: `costs:read`, `analytics:read`, `budgets:read` e `simulations:write` |
 | Produção com padrão inseguro | A API se recusa a iniciar com `ENVIRONMENT=production` sem autenticação ou com a chave de desenvolvimento |
-| Abuso | Limite de requisições por IP. `X-Forwarded-For` só é aceito com ativação explícita |
+| Abuso | Limite por visitante no BFF e na API, com teto para o gateway; limites de período, lista, corpo e identificador. `X-Forwarded-For` só é aceito com ativação explícita |
+| Navegador | CSP com nonce, `frame-ancestors`, `nosniff`, `Referrer-Policy` e `Permissions-Policy` em todas as páginas |
 | Erros | Formato único com `request_id`; falhas internas não expõem detalhes |
+| Documentação da API | `/docs` e o ambiente de execução não são expostos em produção |
 | CSV | Textos que uma planilha executaria como fórmula são neutralizados |
 | Contêineres | Usuário sem privilégios, healthchecks e portas publicadas só em `127.0.0.1` |
 | Cadeia de suprimentos | `pip-audit`, `npm audit`, Trivy, CodeQL, Dependabot e detecção de segredos do GitHub |
@@ -128,21 +132,22 @@ O custo dessa escolha é manter cada regra em duas linguagens. A alternativa de 
 | Páginas de 664 e 750 linhas | Módulos por feature e hooks | Manutenção e testes |
 | Frontend sem testes | Vitest, Playwright e axe | Nenhuma proteção contra regressão |
 | Sem CI | GitHub Actions, com Ruff, mypy, Trivy e CodeQL | Qualidade dependia de execução manual |
-| Fontes baixadas do Google no build | Fontes locais via Fontsource | Build dependente de rede externa |
+| Redis 7 e Superset 3.1.1 | Valkey 9 e Superset 6.1 | Licença não aberta e versão sem suporte |
+| Chart.js | Gráfico próprio em SVG e barras em tabela | Peso da página e acessibilidade |
+| Fontes baixadas do Google no build | Fonte local via Fontsource | Build dependente de rede externa |
 | Contêiner do frontend com `next dev` | Build *standalone* em múltiplos estágios | Imagem imprópria para produção |
 
 ## 7. Estado de qualidade
 
-Resultado da [execução da CI de 27/12/2026](https://github.com/matheussiqueira-dev/Gestao-e-Otimizacao-de-Custos-Corporativos/actions/runs/52154995005), sobre `4d590b2` com a correção de imagem do [PR 41](https://github.com/matheussiqueira-dev/Gestao-e-Otimizacao-de-Custos-Corporativos/pull/41):
+Resultado de 27/12/2026, na [CI do PR 51](https://github.com/matheussiqueira-dev/Gestao-e-Otimizacao-de-Custos-Corporativos/actions/runs/52177684977) e em execuções locais:
 
 | Verificação | Resultado |
 |---|---|
-| Backend | 41 testes aprovados, incluindo migrações em PostgreSQL real; 83% de cobertura, com mínimo de 80% |
-| Frontend | 474 testes aprovados; 76,5% de cobertura de linhas |
-| Ponta a ponta | 27 de 27 no Playwright: desktop, celular e acessibilidade (WCAG 2.1 AA, verificação automática) |
+| Backend | 124 testes aprovados, incluindo migrações em PostgreSQL real; 85% de cobertura, com mínimo de 80% |
+| Frontend | 575 testes aprovados; 84% de cobertura de linhas |
+| Ponta a ponta | 59 de 59 no build local e na demonstração publicada; 56 de 56 na stack do Docker com PostgreSQL, antes dos 3 últimos testes |
 | Lint e tipos | Ruff, mypy, ESLint e TypeScript sem erros |
 | Dependências de produção | Nenhuma vulnerabilidade conhecida em `npm audit` e `pip-audit` |
 | Imagens Docker | Backend e frontend aprovados no Trivy, sem falhas HIGH ou CRITICAL corrigíveis |
-| CodeQL | Nenhum alerta aberto; 6 dispensados como falsos positivos |
-
-O PR 41 atualiza os pacotes do Alpine na imagem do frontend, que trazia uma falha HIGH do BusyBox herdada da imagem base (CVE-2026-124747).
+| CodeQL | Nenhum alerta aberto |
+| Desempenho da demonstração | LCP de até 1,4 s e CLS de até 0,02 em 375, 768 e 1440 px, medidos em laboratório |
