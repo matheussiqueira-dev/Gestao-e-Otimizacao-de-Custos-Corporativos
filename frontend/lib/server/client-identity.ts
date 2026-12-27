@@ -9,6 +9,8 @@ import { isIP } from "node:net";
 
 const VERCEL_IP_HEADER = "x-vercel-forwarded-for";
 
+const IPV4_MAPPED = /^::ffff:(?=\d+\.)/i;
+
 /** An IPv6 client usually controls a whole /64, so the prefix is the identity. */
 function ipv6Prefix(address: string): string {
   const [head, tail] = address.toLowerCase().split("::");
@@ -21,7 +23,7 @@ function ipv6Prefix(address: string): string {
 /** Address of the visitor, or null when no trusted source provides one. */
 export function resolveClientKey(headers: Headers, env: Record<string, string | undefined> = process.env): string | null {
   const header = env.COSTINTEL_CLIENT_IP_HEADER?.trim() || (env.VERCEL === "1" ? VERCEL_IP_HEADER : null);
-  const address = header ? (headers.get(header) ?? "").split(",")[0].trim() : "";
+  const address = header ? (headers.get(header) ?? "").split(",")[0].trim().replace(IPV4_MAPPED, "") : "";
   const version = isIP(address);
   if (version === 0) {
     return null;

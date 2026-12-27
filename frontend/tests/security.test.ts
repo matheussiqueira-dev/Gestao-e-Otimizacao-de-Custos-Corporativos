@@ -156,6 +156,7 @@ describe("client identity", () => {
     expect(key({ "x-vercel-forwarded-for": "não é ip".normalize("NFD").replace(/[^\x20-\x7e]/g, "") }, env)).toBeNull();
     expect(key({ "x-vercel-forwarded-for": "2001:db8:1:2:aaaa::1" }, env)).toBe("2001:db8:1:2::/64");
     expect(key({ "x-vercel-forwarded-for": "2001:db8:1:2:ffff:1:2:3" }, env)).toBe("2001:db8:1:2::/64");
+    expect(key({ "x-vercel-forwarded-for": "::ffff:203.0.113.9" }, env)).toBe("203.0.113.9");
     expect(key({ "x-vercel-forwarded-for": "2001:db8::1" }, env)).toBe("2001:db8:0:0::/64");
   });
 });

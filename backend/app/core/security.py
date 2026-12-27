@@ -166,11 +166,12 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return "unknown"
 
     def _get_buckets(self, request: Request) -> list[tuple[str, int]]:
-        """(key, limit) pairs the request counts against, widest first."""
+        """(key, limit) pairs the request counts against. The client comes first:
+        what its limit denies must not use up the ceiling shared with the others."""
         address = self._get_client_key(request)
         client_id = request.headers.get(CLIENT_ID_HEADER, "")
         if self._authorizer and _CLIENT_ID.fullmatch(client_id) and self._authorizer.has_valid_key(request):
-            return [(f"gateway:{address}", self._max_gateway_requests), (f"client:{client_id}", self._max_requests)]
+            return [(f"client:{client_id}", self._max_requests), (f"gateway:{address}", self._max_gateway_requests)]
         return [(address, self._max_requests)]
 
     def _consume(self, key: str, now: float, limit: int | None = None) -> tuple[bool, int, int]:

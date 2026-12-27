@@ -171,6 +171,15 @@ def test_gateway_clients_have_separate_limits() -> None:
     assert limited.get("/ping", headers={**key, "X-Client-ID": CLIENT_A}).status_code == 429
 
 
+def test_denied_requests_do_not_use_up_the_gateway_ceiling() -> None:
+    limited = _limited_client()
+    key = {"X-API-Key": "chave-do-bff"}
+    for _ in range(10):
+        limited.get("/ping", headers={**key, "X-Client-ID": CLIENT_A})
+
+    assert limited.get("/ping", headers={**key, "X-Client-ID": CLIENT_B}).status_code == 200
+
+
 def test_gateway_has_an_overall_ceiling() -> None:
     limited = _limited_client()
     key = {"X-API-Key": "chave-do-bff"}
