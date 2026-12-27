@@ -289,6 +289,7 @@ ALLOWED_HOSTS=*
 AUTH_ENABLED=false
 API_KEY_HEADER_NAME=X-API-Key
 API_KEY_VALUE=costintel-dev-key
+# Cada chave precisa de ao menos um escopo; "*" libera tudo
 API_KEYS_JSON={"costintel-dev-key":["*"]}
 RATE_LIMIT_ENABLED=true
 RATE_LIMIT_REQUESTS=120

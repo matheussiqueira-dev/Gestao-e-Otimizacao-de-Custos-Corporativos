@@ -1,3 +1,7 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -37,3 +41,47 @@ def test_api_key_authorizer_rejects_missing_key() -> None:
 
     with pytest.raises(HTTPException):
         authorizer.authenticate(_build_request("X-API-Key", None))  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "api_keys_json",
+    [
+        '{"partner-key": []}',
+        '{"partner-key": ""}',
+        '{"partner-key": [" "]}',
+        '{"partner-key": null}',
+        '[{"key": "partner-key"}]',
+        '[{"key": "partner-key", "scopes": []}]',
+    ],
+)
+def test_api_key_without_scopes_is_rejected(api_keys_json: str) -> None:
+    settings = Settings(auth_enabled=True, api_keys_json=api_keys_json)
+
+    with pytest.raises(ValueError, match="at least one scope") as error:
+        ApiKeyAuthorizer(settings)
+
+    assert "partner-key" not in str(error.value)
+
+
+@pytest.mark.parametrize("api_keys_json", ['{"admin-key": ["*"]}', '[{"key": "admin-key", "scopes": "*"}]'])
+def test_full_access_must_be_explicit(api_keys_json: str) -> None:
+    authorizer = ApiKeyAuthorizer(Settings(auth_enabled=True, api_keys_json=api_keys_json))
+
+    principal = authorizer.authenticate(_build_request("X-API-Key", "admin-key"))  # type: ignore[arg-type]
+
+    assert principal.has_scope("simulations:write")
+
+
+def test_api_refuses_to_start_with_a_key_without_scopes() -> None:
+    result = subprocess.run(
+        [sys.executable, "-c", "import app.main"],
+        cwd=Path(__file__).resolve().parents[1],
+        env={**os.environ, "AUTH_ENABLED": "true", "API_KEYS_JSON": '{"partner-key": []}'},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+
+    assert result.returncode != 0
+    assert "at least one scope" in result.stderr
+    assert "partner-key" not in result.stderr

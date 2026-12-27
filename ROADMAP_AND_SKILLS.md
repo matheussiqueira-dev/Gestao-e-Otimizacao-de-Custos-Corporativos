@@ -67,6 +67,7 @@ A fase também incluiu Ruff, Dependabot, CodeQL e Trivy.
 - Repositório público, com code scanning, detecção de segredos e bloqueio de push com segredos.
 - CodeQL sem alertas abertos: os 6 iniciais eram falsos positivos e foram dispensados com justificativa.
 - Correção de uma falha HIGH do BusyBox na imagem do frontend, encontrada pelo Trivy.
+- API keys sem escopo passam a ser recusadas na inicialização. Antes, recebiam acesso total.
 - Estes três documentos, conferidos contra o código e a CI.
 
 ## 3. Ferramentas e bibliotecas
@@ -123,36 +124,34 @@ A ordem considera risco, valor e dependências. Esforço: **P** até um dia, **M
 
 | # | Item | Esforço | Pronto quando |
 |---|---|---|---|
-| 1 | Integrar a correção da imagem do frontend ([PR 41](https://github.com/matheussiqueira-dev/Gestao-e-Otimizacao-de-Custos-Corporativos/pull/41)) | P | A CI de `main` passa nos três jobs |
-| 2 | Recusar API keys sem escopo definido | P | Uma chave com lista vazia não recebe acesso total |
-| 3 | Escolher e adicionar uma `LICENSE` | P | O GitHub reconhece a licença |
-| 4 | Revisar os PRs abertos do Dependabot | P/M | Cada PR aceito ou fechado, com a CI verde |
-| 5 | Rever a CI manual, já que os runners padrão ficaram gratuitos | P | Decisão registrada |
-| 6 | Trocar o Redis pelo Valkey e atualizar o Superset | M | Stack completa validada em Docker |
+| 1 | Escolher e adicionar uma `LICENSE` | P | O GitHub reconhece a licença |
+| 2 | Revisar os PRs abertos do Dependabot | P/M | Cada PR aceito ou fechado, com a CI verde |
+| 3 | Rever a CI manual, já que os runners padrão ficaram gratuitos | P | Decisão registrada |
+| 4 | Trocar o Redis pelo Valkey e atualizar o Superset | M | Stack completa validada em Docker |
 
-O item 3 importa mais agora que o repositório é público. Sem licença, outras pessoas podem ver o código, mas não têm permissão clara para reutilizá-lo.
+O item 1 importa mais agora que o repositório é público. Sem licença, outras pessoas podem ver o código, mas não têm permissão clara para reutilizá-lo.
 
 ### Depois: da demonstração ao produto
 
 | # | Item | Esforço | Guia |
 |---|---|---|---|
-| 7 | Publicar a demonstração | P | [4.1](MASTER_EVOLUTION_PLAN.md#41-publicar-a-demonstração) |
-| 8 | Importar CSV e Excel | G | [4.2](MASTER_EVOLUTION_PLAN.md#42-importar-dados-em-csv-e-excel) |
-| 9 | Matriz de centro × mês | M | [4.3](MASTER_EVOLUTION_PLAN.md#43-matriz-de-centro--mês) |
-| 10 | Alertas de orçamento e anomalia | M | [4.4](MASTER_EVOLUTION_PLAN.md#44-alertas-de-orçamento-e-anomalia) |
-| 11 | Relatório executivo em PDF | M | [4.5](MASTER_EVOLUTION_PLAN.md#45-relatório-executivo-em-pdf) |
+| 5 | Publicar a demonstração | P | [4.1](MASTER_EVOLUTION_PLAN.md#41-publicar-a-demonstração) |
+| 6 | Importar CSV e Excel | G | [4.2](MASTER_EVOLUTION_PLAN.md#42-importar-dados-em-csv-e-excel) |
+| 7 | Matriz de centro × mês | M | [4.3](MASTER_EVOLUTION_PLAN.md#43-matriz-de-centro--mês) |
+| 8 | Alertas de orçamento e anomalia | M | [4.4](MASTER_EVOLUTION_PLAN.md#44-alertas-de-orçamento-e-anomalia) |
+| 9 | Relatório executivo em PDF | M | [4.5](MASTER_EVOLUTION_PLAN.md#45-relatório-executivo-em-pdf) |
 
 ### Mais adiante: uso corporativo
 
 | # | Item | Esforço | Guia |
 |---|---|---|---|
-| 12 | Login, papéis e organizações | G | [4.6](MASTER_EVOLUTION_PLAN.md#46-login-papéis-e-organizações) |
-| 13 | Cenários compartilhados no servidor | M | [4.7](MASTER_EVOLUTION_PLAN.md#47-cenários-compartilhados) |
-| 14 | Métricas e rastreamento | M | [4.8](MASTER_EVOLUTION_PLAN.md#48-métricas-e-rastreamento) |
-| 15 | Valores decimais de ponta a ponta | M | [3.2](MASTER_EVOLUTION_PLAN.md#32-valores-monetários-exatos) |
-| 16 | Definição única das regras analíticas | G | [3.1](MASTER_EVOLUTION_PLAN.md#31-uma-única-definição-para-as-regras-analíticas) |
+| 10 | Login, papéis e organizações | G | [4.6](MASTER_EVOLUTION_PLAN.md#46-login-papéis-e-organizações) |
+| 11 | Cenários compartilhados no servidor | M | [4.7](MASTER_EVOLUTION_PLAN.md#47-cenários-compartilhados) |
+| 12 | Métricas e rastreamento | M | [4.8](MASTER_EVOLUTION_PLAN.md#48-métricas-e-rastreamento) |
+| 13 | Valores decimais de ponta a ponta | M | [3.2](MASTER_EVOLUTION_PLAN.md#32-valores-monetários-exatos) |
+| 14 | Definição única das regras analíticas | G | [3.1](MASTER_EVOLUTION_PLAN.md#31-uma-única-definição-para-as-regras-analíticas) |
 
-O login (12) precisa vir antes dos cenários compartilhados (13) e de qualquer dado real.
+O login (10) precisa vir antes dos cenários compartilhados (11) e de qualquer dado real.
 
 ## 5. Critérios para aceitar uma mudança
 
