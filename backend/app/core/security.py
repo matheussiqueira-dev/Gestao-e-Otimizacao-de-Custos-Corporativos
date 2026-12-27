@@ -34,28 +34,35 @@ def _normalize_scopes(raw_scopes: Any) -> ScopeSet:
     return set()
 
 
+def _require_scopes(raw_scopes: Any, position: int) -> ScopeSet:
+    # Deny by default: full access must be explicit ("*"). The message identifies the
+    # entry by position because the key itself is a secret.
+    scopes = _normalize_scopes(raw_scopes)
+    if not scopes:
+        raise ValueError(f'API_KEYS_JSON entry {position} must declare at least one scope (use "*" for full access)')
+    return scopes
+
+
 def _parse_api_keys_json(raw: str) -> dict[str, ScopeSet]:
     parsed = json.loads(raw)
     key_map: dict[str, ScopeSet] = {}
 
     if isinstance(parsed, dict):
-        for key, scopes in parsed.items():
+        for position, (key, scopes) in enumerate(parsed.items(), start=1):
             clean_key = str(key).strip()
             if not clean_key:
                 continue
-            normalized_scopes = _normalize_scopes(scopes) or {"*"}
-            key_map[clean_key] = normalized_scopes
+            key_map[clean_key] = _require_scopes(scopes, position)
         return key_map
 
     if isinstance(parsed, list):
-        for item in parsed:
+        for position, item in enumerate(parsed, start=1):
             if not isinstance(item, dict):
                 continue
             clean_key = str(item.get("key", "")).strip()
             if not clean_key:
                 continue
-            normalized_scopes = _normalize_scopes(item.get("scopes", [])) or {"*"}
-            key_map[clean_key] = normalized_scopes
+            key_map[clean_key] = _require_scopes(item.get("scopes"), position)
         return key_map
 
     raise ValueError("api_keys_json must be a JSON object or list")

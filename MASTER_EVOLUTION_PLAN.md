@@ -20,7 +20,7 @@ O projeto era um protótipo bem estruturado, mas difícil de mostrar e arriscado
 
 ### Prioridades recomendadas
 
-1. **Fechar pendências curtas:** escopo das chaves de API, licença e revisão das dependências.
+1. **Fechar pendências curtas:** licença e revisão das dependências.
 2. **Publicar a demonstração,** que já está tecnicamente pronta.
 3. **Construir a importação de dados,** o passo que transforma a demo em produto.
 4. **Adicionar login e organizações** antes de aceitar dados reais.
@@ -264,7 +264,7 @@ if uses_dev_key:
     raise ValueError("The development API key must not be used when ENVIRONMENT=production")
 ```
 
-**Próximo ajuste.** Hoje, uma chave declarada em `API_KEYS_JSON` sem escopos recebe acesso total. O padrão deveria ser negar, com erro na inicialização.
+A mesma regra vale para os escopos. Uma chave em `API_KEYS_JSON` sem escopo impede a inicialização; o acesso total exige `"*"` explícito.
 
 ### 5.3 Orçamento: totais corretos
 

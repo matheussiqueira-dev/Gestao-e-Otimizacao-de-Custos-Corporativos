@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.api import api_router
+from app.api.dependencies import get_api_authorizer
 from app.core.config import get_settings
 from app.core.exceptions import AppError
 from app.core.middleware import configure_middleware
@@ -16,6 +17,8 @@ from app.schemas.common import ErrorResponse
 
 settings = get_settings()
 configure_logging(settings.log_level)
+# Load the API keys now: an invalid configuration must stop the startup, not the first request.
+get_api_authorizer()
 
 app = FastAPI(
     title=settings.app_name,
