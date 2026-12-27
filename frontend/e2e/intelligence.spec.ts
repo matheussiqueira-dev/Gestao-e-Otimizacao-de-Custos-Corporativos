@@ -46,12 +46,12 @@ test("analytics panels honor the cost center filter", async ({ page }) => {
 test("explains a budget variance with a traceable narrative", async ({ page }) => {
   await page.goto("/dashboard");
   const budget = page.getByRole("region", { name: "Tabela de variação orçamentária" });
-  await budget.getByRole("row", { name: /Operacoes/ }).getByRole("button", { name: "Explicar desvio" }).click();
+  await budget.getByRole("row", { name: /Operações/ }).getByRole("button", { name: "Explicar desvio" }).click();
 
   const explanation = page.locator("#explicacao-desvio");
-  await expect(page.getByRole("heading", { name: "Por que Operacoes desviou do orçamento?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Por que Operações desviou do orçamento?" })).toBeVisible();
   await expect(explanation.getByRole("listitem").first()).toHaveText(
-    "Operacoes ficou R$ 1.182.641,27 (34,0%) acima do orçado entre ago. de 25 e jan. de 26."
+    "Operações ficou R$ 1.182.641,27 (34,0%) acima do orçado entre ago. de 25 e jan. de 26."
   );
   await expect(explanation).toContainText("Há uma mudança de patamar a partir de set. de 25");
   await expect(explanation.getByRole("list", { name: "Contribuição de cada categoria para o desvio" }).getByRole("listitem")).toHaveCount(5);

@@ -210,6 +210,11 @@ def request_matrix(rng: random.Random) -> list[Request]:
         for centers in (None, [1], [3, 5], [999]):
             requests.append(_get("/budgets/variance/drivers", start_date=start, end_date=end, cost_center_ids=centers))
 
+    # Budget matrix: center x month, whole months even for partial windows.
+    for start, end in WINDOWS:
+        for centers in (None, [2], [1, 4], [999]):
+            requests.append(_get("/budgets/matrix", start_date=start, end_date=end, cost_center_ids=centers, tolerance_percent=5.0))
+
     # Goal seek: growth-only plans, water-filling, caps, protected categories, infeasible targets.
     for start, end in WINDOWS:
         for target in (50_000, 300_000, 1_500_000, 5_000_000, 99_000_000):
@@ -285,6 +290,9 @@ def request_matrix(rng: random.Random) -> list[Request]:
                 "scenarios": [{"scenario_name": "AB", **fixed_scenarios[0]}, {"scenario_name": "Outro", **fixed_scenarios[1]}],
             },
         ),
+        _get("/budgets/matrix", start_date="2025-06-01", end_date="2025-01-01"),
+        _get("/budgets/matrix", start_date="2023-01-01", end_date="2026-01-31"),
+        _get("/waste/ranking", end_date="2025-11-30", lookback_months=3),
         # Input bounds (app/schemas/limits.py) and repeated dimensions.
         _get("/costs/aggregate", start_date="2025-01-01", end_date="2025-12-31", group_by=["month", "month"]),
         _get("/costs/overview", start_date="2000-01-01", end_date="2099-12-31"),

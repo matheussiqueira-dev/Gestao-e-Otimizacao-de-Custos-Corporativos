@@ -28,6 +28,32 @@ class BudgetVarianceResponse(BaseModel):
     items: list[BudgetVarianceItem]
 
 
+class BudgetMatrixCell(BaseModel):
+    month: date | None  # null in totals over the period
+    planned_amount: float
+    actual_amount: float
+    variance_amount: float
+    variance_percent: float
+    status: BudgetStatus
+
+
+class BudgetMatrixRow(BaseModel):
+    cost_center_id: int
+    cost_center: str
+    cells: list[BudgetMatrixCell]
+    total: BudgetMatrixCell
+
+
+class BudgetMatrixResponse(BaseModel):
+    period_start: date
+    period_end: date
+    tolerance_percent: float
+    months: list[date]
+    rows: list[BudgetMatrixRow]
+    month_totals: list[BudgetMatrixCell]
+    total: BudgetMatrixCell
+
+
 class CategoryVarianceDriver(BaseModel):
     category_id: int
     category: str

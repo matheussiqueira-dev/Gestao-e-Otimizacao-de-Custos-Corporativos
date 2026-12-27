@@ -10,6 +10,8 @@ import type {
   AggregationDimension,
   AnomalyDetectionResponse,
   AnomalyItem,
+  BudgetMatrixCell,
+  BudgetMatrixResponse,
   BudgetVarianceItem,
   BudgetVarianceResponse,
   CostAggregateItem,
@@ -27,7 +29,7 @@ import type {
   WasteRankingResponse
 } from "@/lib/types";
 
-import { addDays, daysBetween, monthsBetween, monthStart } from "./dates";
+import { addDays, daysBetween, monthEnd, monthRange, monthsBetween, monthStart } from "./dates";
 import { fmean, pstdev, pyRound, pySum } from "./pymath";
 
 export type DemoDataset = {
@@ -92,6 +94,26 @@ function compareKeys(a: Array<string>, b: Array<string>): number {
   }
   return 0;
 }
+
+/** _compare (budget_service.py): variance, percent and status rounded to cents. */
+function compareWithBudget(plannedAmount: number, actualAmount: number, tolerancePercent: number) {
+  const planned = r2(plannedAmount);
+  const actual = r2(actualAmount);
+  const variance = r2(actual - planned);
+  const variancePercent = planned > 0 ? r2((variance / planned) * 100) : actual > 0 ? 100 : 0;
+  let status: BudgetVarianceItem["status"];
+  if (planned <= 0 && actual > 0) {
+    status = "over_budget";
+  } else if (Math.abs(variancePercent) <= tolerancePercent) {
+    status = "on_track";
+  } else {
+    status = variancePercent > tolerancePercent ? "over_budget" : "under_budget";
+  }
+  return { planned_amount: planned, actual_amount: actual, variance_amount: variance, variance_percent: variancePercent, status };
+}
+
+/** Spread assumed for a constant history, as a share of its mean. */
+const FLAT_HISTORY_SPREAD = 0.05;
 
 /** Python's stable `list.sort(key=..., reverse=True)` for numeric keys (ties keep input order). */
 function sortDescending<T>(items: T[], key: (item: T) => number[]): T[] {
@@ -257,18 +279,23 @@ export class DemoEngine {
     const previous = new Map(
       this.bucketTotals(previousStart, previousEnd, scope).map((item) => [`${item.costCenter}\u0000${item.category}`, item.total])
     );
-    const ranking: WasteRankingItem[] = this.bucketTotals(periodStart, periodEnd, scope).map((row) => {
+    const ranking: WasteRankingItem[] = this.bucketTotals(periodStart, periodEnd, scope).flatMap((row) => {
       const previousTotal = previous.get(`${row.costCenter}\u0000${row.category}`) ?? 0;
       const estimatedWaste = Math.max(0, row.total - previousTotal);
+      if (estimatedWaste === 0) {
+        return []; // stable or falling spend is not waste
+      }
       const variationPercent = previousTotal ? ((row.total - previousTotal) / previousTotal) * 100 : 100;
-      return {
-        cost_center: row.costCenter,
-        category: row.category,
-        previous_period_total: r2(previousTotal),
-        current_period_total: r2(row.total),
-        estimated_waste: r2(estimatedWaste),
-        variation_percent: r2(variationPercent)
-      };
+      return [
+        {
+          cost_center: row.costCenter,
+          category: row.category,
+          previous_period_total: r2(previousTotal),
+          current_period_total: r2(row.total),
+          estimated_waste: r2(estimatedWaste),
+          variation_percent: r2(variationPercent)
+        }
+      ];
     });
 
     return {
@@ -297,8 +324,9 @@ export class DemoEngine {
           continue;
         }
         const mean = fmean(history);
-        const std = pstdev(history);
-        if (std === 0) {
+        // A perfectly flat history has no spread to compare with, yet a jump after it matters.
+        const std = pstdev(history) || mean * FLAT_HISTORY_SPREAD;
+        if (std <= 0) {
           continue;
         }
         const current = amounts[index];
@@ -382,13 +410,15 @@ export class DemoEngine {
   // --- BudgetService --------------------------------------------------------
 
   budgetVariance(
-    periodStart: string,
-    periodEnd: string,
+    startDate: string,
+    endDate: string,
     costCenterIds: number[],
     tolerancePercent: number,
     includeOnTrack: boolean,
     topN: number | null
   ): BudgetVarianceResponse {
+    // Budgets are monthly, so they are only comparable with complete months.
+    const [periodStart, periodEnd] = [monthStart(startDate), monthEnd(endDate)];
     const centers = this.listDimension("cost_centers").filter((center) => costCenterIds.length === 0 || costCenterIds.includes(center.id));
     const plannedCents = new Map<number, number>();
     for (const [centerId, , monthDate, cents] of this.dataset.budget_entries) {
@@ -401,33 +431,11 @@ export class DemoEngine {
       actualCents.set(row.costCenterId, (actualCents.get(row.costCenterId) ?? 0) + row.cents);
     }
 
-    const allItems: BudgetVarianceItem[] = centers.map((center) => {
-      const planned = r2(centsToAmount(plannedCents.get(center.id) ?? 0));
-      const actual = r2(centsToAmount(actualCents.get(center.id) ?? 0));
-      const variance = r2(actual - planned);
-      const variancePercent = planned > 0 ? r2((variance / planned) * 100) : actual > 0 ? 100 : 0;
-
-      let status: BudgetVarianceItem["status"];
-      if (planned <= 0 && actual > 0) {
-        status = "over_budget";
-      } else if (Math.abs(variancePercent) <= tolerancePercent) {
-        status = "on_track";
-      } else if (variancePercent > tolerancePercent) {
-        status = "over_budget";
-      } else {
-        status = "under_budget";
-      }
-
-      return {
-        cost_center_id: center.id,
-        cost_center: center.name,
-        planned_amount: planned,
-        actual_amount: actual,
-        variance_amount: variance,
-        variance_percent: variancePercent,
-        status
-      };
-    });
+    const allItems: BudgetVarianceItem[] = centers.map((center) => ({
+      cost_center_id: center.id,
+      cost_center: center.name,
+      ...compareWithBudget(centsToAmount(plannedCents.get(center.id) ?? 0), centsToAmount(actualCents.get(center.id) ?? 0), tolerancePercent)
+    }));
 
     // Totals describe the whole selection; include_on_track and top_n only shape the list.
     const totalPlanned = r2(pySum(allItems.map((item) => item.planned_amount)));
@@ -448,6 +456,39 @@ export class DemoEngine {
       total_actual: totalActual,
       total_variance: r2(totalActual - totalPlanned),
       items
+    };
+  }
+
+  /** BudgetService.monthly_matrix: every cost center in every month, with totals on both axes. */
+  budgetMatrix(startDate: string, endDate: string, costCenterIds: number[], tolerancePercent: number): BudgetMatrixResponse {
+    const [periodStart, periodEnd] = [monthStart(startDate), monthEnd(endDate)];
+    const months = monthRange(periodStart, monthStart(periodEnd));
+    const centers = this.listDimension("cost_centers").filter((center) => costCenterIds.length === 0 || costCenterIds.includes(center.id));
+    const cellKey = (centerId: number, month: string) => `${centerId}:${month}`;
+    const actual = new Map(
+      this.monthlyCenterTotals(periodStart, periodEnd, { ...EMPTY_SCOPE, costCenterIds }).map((row) => [cellKey(row.costCenterId, row.month), row.total])
+    );
+    const planned = new Map(
+      this.monthlyCenterBudget(periodStart, periodEnd, costCenterIds).map((row) => [cellKey(row.costCenterId, row.month), row.planned])
+    );
+    const cell = (keys: string[], month: string | null): BudgetMatrixCell => ({
+      month,
+      ...compareWithBudget(pySum(keys.map((key) => planned.get(key) ?? 0)), pySum(keys.map((key) => actual.get(key) ?? 0)), tolerancePercent)
+    });
+
+    return {
+      period_start: periodStart,
+      period_end: periodEnd,
+      tolerance_percent: tolerancePercent,
+      months,
+      rows: centers.map((center) => ({
+        cost_center_id: center.id,
+        cost_center: center.name,
+        cells: months.map((month) => cell([cellKey(center.id, month)], month)),
+        total: cell(months.map((month) => cellKey(center.id, month)), null)
+      })),
+      month_totals: months.map((month) => cell(centers.map((center) => cellKey(center.id, month)), month)),
+      total: cell(centers.flatMap((center) => months.map((month) => cellKey(center.id, month))), null)
     };
   }
 

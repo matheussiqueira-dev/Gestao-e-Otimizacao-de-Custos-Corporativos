@@ -127,6 +127,26 @@ export type SimulationComparisonResponse = {
   items: SimulationComparisonItem[];
 };
 
+export type BudgetMatrixCell = {
+  /** null in totals over the period */
+  month: string | null;
+  planned_amount: number;
+  actual_amount: number;
+  variance_amount: number;
+  variance_percent: number;
+  status: BudgetVarianceItem["status"];
+};
+
+export type BudgetMatrixResponse = {
+  period_start: string;
+  period_end: string;
+  tolerance_percent: number;
+  months: string[];
+  rows: Array<{ cost_center_id: number; cost_center: string; cells: BudgetMatrixCell[]; total: BudgetMatrixCell }>;
+  month_totals: BudgetMatrixCell[];
+  total: BudgetMatrixCell;
+};
+
 export type SimulationCutCenter = {
   cost_center_id: number;
   percent_cut: number;

@@ -1,7 +1,6 @@
 from datetime import date
 from typing import Any
 
-from dateutil.relativedelta import relativedelta
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
@@ -14,6 +13,7 @@ from app.schemas.common import ErrorResponse
 from app.schemas.limits import MAX_AMOUNT, CalendarDate, EntityId
 from app.schemas.opportunities import QuickWinsResponse
 from app.services import AnalyticsService
+from app.services.periods import lookback_window
 
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse, "description": "Missing/invalid API key"},
@@ -23,11 +23,6 @@ ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
 }
 
 router = APIRouter(tags=["analytics"])
-
-
-def _window(end_date: date | None, lookback_months: int) -> tuple[date, date]:
-    period_end = end_date or date.today()
-    return period_end - relativedelta(months=lookback_months) + relativedelta(days=1), period_end
 
 
 @router.get("/waste/ranking", response_model=WasteRankingResponse, responses=ERROR_RESPONSES)
@@ -41,7 +36,7 @@ def get_waste_ranking(
     db: Session = Depends(get_db),
     _auth=Depends(require_scope("analytics:read")),
 ) -> WasteRankingResponse | dict:
-    period_start, period_end = _window(end_date, lookback_months)
+    period_start, period_end = lookback_window(end_date or date.today(), lookback_months)
     scope = build_dimension_scope(cost_center_ids, project_ids, category_ids)
     key = cache.build_key(
         "analytics:waste",
@@ -71,7 +66,7 @@ def detect_anomalies(
     db: Session = Depends(get_db),
     _auth=Depends(require_scope("analytics:read")),
 ) -> AnomalyDetectionResponse | dict:
-    period_start, period_end = _window(end_date, lookback_months)
+    period_start, period_end = lookback_window(end_date or date.today(), lookback_months)
     scope = build_dimension_scope(cost_center_ids, project_ids, category_ids)
     key = cache.build_key(
         "analytics:anomalies",
@@ -109,7 +104,7 @@ def get_quick_wins(
     db: Session = Depends(get_db),
     _auth=Depends(require_scope("analytics:read")),
 ) -> QuickWinsResponse | dict:
-    period_start, period_end = _window(end_date, lookback_months)
+    period_start, period_end = lookback_window(end_date or date.today(), lookback_months)
     scope = build_dimension_scope(cost_center_ids, project_ids, category_ids)
     key = cache.build_key(
         "analytics:quick_wins",

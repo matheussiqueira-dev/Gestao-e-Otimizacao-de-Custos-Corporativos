@@ -19,13 +19,18 @@ services:
       timeout: 3s
       retries: 20
 
-  redis:
-    image: redis:7
-    container_name: costintel-redis
+  # Valkey (BSD-3-Clause) speaks the Redis protocol; it only holds cache, so nothing is persisted.
+  valkey:
+    image: valkey/valkey:9.1-alpine
+    container_name: costintel-valkey
+    command: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/data"]
     ports:
-      - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
+      - "127.0.0.1:${VALKEY_HOST_PORT:-6379}:6379"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "valkey-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -61,7 +66,7 @@ services:
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cost_user}:${POSTGRES_PASSWORD:-cost_pass}@postgres:5432/${POSTGRES_DB:-costintel}
-      REDIS_URL: redis://redis:6379/0
+      REDIS_URL: redis://valkey:6379/0
       CACHE_ENABLED: "true"
       CACHE_TTL_SECONDS: "300"
       ALLOWED_ORIGINS: http://localhost:3000
@@ -72,7 +77,7 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
-      redis:
+      valkey:
         condition: service_healthy
     ports:
       - "127.0.0.1:${BACKEND_HOST_PORT:-8000}:8000"
@@ -81,7 +86,7 @@ services:
     build:
       context: ./frontend
       args:
-        NEXT_PUBLIC_SUPERSET_EMBED_URL: ${NEXT_PUBLIC_SUPERSET_EMBED_URL:-http://localhost:8088/superset/welcome/}
+        NEXT_PUBLIC_SUPERSET_EMBED_URL: ${NEXT_PUBLIC_SUPERSET_EMBED_URL:-}
     container_name: costintel-frontend
     security_opt: ["no-new-privileges:true"]
     cap_drop: ["ALL"]
@@ -98,28 +103,28 @@ services:
     ports:
       - "127.0.0.1:${FRONTEND_HOST_PORT:-3000}:3000"
 
+  # Optional: docker compose --profile bi up. Refuses to start without SUPERSET_SECRET_KEY
+  # and SUPERSET_ADMIN_PASSWORD in .env.
   superset:
-    image: apache/superset:3.1.1
+    build:
+      context: ./bi/superset
     container_name: costintel-superset
     profiles: ["bi"]
+    security_opt: ["no-new-privileges:true"]
     environment:
       SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-}
       SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:-}
-      SUPERSET_DATABASE_URI: postgresql+psycopg2://${POSTGRES_USER:-cost_user}:${POSTGRES_PASSWORD:-cost_pass}@postgres:5432/${POSTGRES_DB:-costintel}
+      SUPERSET_FRAME_ANCESTORS: http://localhost:${FRONTEND_HOST_PORT:-3000}
+      # Read-only session: SQL Lab cannot change the cost data.
+      COSTINTEL_DATABASE_URI: postgresql+psycopg2://${POSTGRES_USER:-cost_user}:${POSTGRES_PASSWORD:-cost_pass}@postgres:5432/${POSTGRES_DB:-costintel}?options=-cdefault_transaction_read_only%3Don
+    volumes:
+      - superset_home:/app/superset_home
     depends_on:
       migrate:
         condition: service_completed_successfully
     ports:
       - "127.0.0.1:${SUPERSET_HOST_PORT:-8088}:8088"
-    # Refuses to start without a secret key and admin password set in .env.
-    command: >
-      /bin/sh -c "
-      test -n \"$$SUPERSET_SECRET_KEY\" || { echo 'Defina SUPERSET_SECRET_KEY no .env' >&2; exit 1; } &&
-      test -n \"$$SUPERSET_ADMIN_PASSWORD\" || { echo 'Defina SUPERSET_ADMIN_PASSWORD no .env' >&2; exit 1; } &&
-      superset db upgrade &&
-      superset fab create-admin --username admin --firstname Cost --lastname Admin --email admin@costintel.local --password \"$$SUPERSET_ADMIN_PASSWORD\" || true &&
-      superset init &&
-      superset run -h 0.0.0.0 -p 8088 --with-threads"
 
 volumes:
   postgres_data:
+  superset_home:

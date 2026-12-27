@@ -17,7 +17,7 @@ function drivers(overrides: Partial<BudgetVarianceDriversResponse> = {}): Budget
     period_start: "2025-08-01",
     period_end: "2025-10-31",
     cost_center_ids: [1],
-    cost_centers: ["Operacoes"],
+    cost_centers: ["Operações"],
     planned_amount: 300,
     actual_amount: 360,
     variance_amount: 60,
@@ -38,7 +38,7 @@ describe("variance narrative", () => {
   it("states the variance, its main drivers and a step change", async () => {
     const sentences = buildVarianceNarrative(drivers());
 
-    expect(sentences[0]).toMatch(/^Operacoes ficou R\$\s60,00 \(20,0%\) acima do orçado entre/);
+    expect(sentences[0]).toMatch(/^Operações ficou R\$\s60,00 \(20,0%\) acima do orçado entre/);
     expect(sentences[1]).toMatch(/^Energia explica 66,7% do desvio .*seguida de Viagens \(33,3%\)\.$/);
     expect(sentences.at(-1)).toMatch(/^Há uma mudança de patamar a partir de set\./);
   });

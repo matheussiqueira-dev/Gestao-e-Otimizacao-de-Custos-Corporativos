@@ -25,6 +25,7 @@ const ALLOWED_ROUTES: ReadonlyMap<string, HttpMethod> = new Map(Object.entries({
   "waste/ranking": "GET",
   "anomalies/detect": "GET",
   "opportunities/quick-wins": "GET",
+  "budgets/matrix": "GET",
   "budgets/variance": "GET",
   "budgets/variance/drivers": "GET",
   "forecast/closing": "GET",

@@ -49,6 +49,9 @@ class FakeRepository:
 
     centers: ClassVar[dict[int, str]] = {1: "Operacoes", 2: "Tecnologia"}
 
+    def list_cost_centers(self):
+        return [{"id": center_id, "code": f"CC-{center_id}", "name": name} for center_id, name in self.centers.items()]
+
     def get_reference_date_range(self):
         return {"min_date": date(2025, 1, 15), "max_date": date(2025, 6, 15)}
 
@@ -194,3 +197,27 @@ def test_goal_seek_validates_inputs() -> None:
         _goal(target_savings=0)
     with pytest.raises(ValidationError):
         _goal(max_cut_percent=80)
+
+
+# --- budget matrix -------------------------------------------------------------
+
+
+def test_budget_matrix_totals_agree_on_both_axes_and_cover_whole_months() -> None:
+    matrix = BudgetService(FakeRepository()).monthly_matrix(date(2025, 2, 10), date(2025, 7, 5))  # type: ignore[arg-type]
+
+    assert (matrix.period_start, matrix.period_end) == (date(2025, 2, 1), date(2025, 7, 31))
+    assert matrix.months[-1] == date(2025, 7, 1)
+    assert [row.cost_center for row in matrix.rows] == ["Operacoes", "Tecnologia"]
+    assert sum(cell.actual_amount for cell in matrix.month_totals) == matrix.total.actual_amount
+    assert sum(row.total.variance_amount for row in matrix.rows) == matrix.total.variance_amount
+    # February, Operacoes: 1,200 spent against 1,000 planned. July has budget but no cost.
+    first = matrix.rows[0].cells[0]
+    assert (first.planned_amount, first.actual_amount, first.variance_percent, first.status) == (1000.0, 1200.0, 20.0, "over_budget")
+    assert matrix.rows[0].cells[-1].status == "under_budget"
+
+
+def test_budget_matrix_filters_cost_centers() -> None:
+    matrix = BudgetService(FakeRepository()).monthly_matrix(date(2025, 1, 1), date(2025, 1, 31), [2])  # type: ignore[arg-type]
+
+    assert [row.cost_center_id for row in matrix.rows] == [2]
+    assert matrix.total == matrix.rows[0].total

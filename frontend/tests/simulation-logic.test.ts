@@ -108,7 +108,7 @@ describe("budget variance CSV", () => {
       items: [
         {
           cost_center_id: 1,
-          cost_center: "=Operacoes",
+          cost_center: "=Operações",
           planned_amount: 100,
           actual_amount: 130,
           variance_amount: 30,
@@ -120,7 +120,7 @@ describe("budget variance CSV", () => {
 
     expect(csv.split("\n")).toEqual([
       '"Centro";"Orçado";"Realizado";"Desvio";"Desvio%";"Status"',
-      '"\'=Operacoes";"100";"130";"30";"30";"over_budget"',
+      '"\'=Operações";"100";"130";"30";"30";"over_budget"',
       '"Total";"300";"330";"30";"";""'
     ]);
   });

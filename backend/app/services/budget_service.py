@@ -4,6 +4,9 @@ from datetime import date, timedelta
 
 from app.repositories.cost_repository import CostRepository
 from app.schemas.budgets import (
+    BudgetMatrixCell,
+    BudgetMatrixResponse,
+    BudgetMatrixRow,
     BudgetStatus,
     BudgetVarianceDriversResponse,
     BudgetVarianceItem,
@@ -12,6 +15,28 @@ from app.schemas.budgets import (
     MonthlyVariance,
 )
 from app.schemas.costs import DimensionScope
+from app.services.periods import months_between, whole_months
+
+
+def _compare(planned: float, actual: float, tolerance_percent: float) -> tuple[float, float, float, float, BudgetStatus]:
+    """(planned, actual, variance, variance %, status), rounded to cents."""
+    planned, actual = round(planned, 2), round(actual, 2)
+    variance = round(actual - planned, 2)
+    if planned > 0:
+        variance_percent = round((variance / planned) * 100, 2)
+    elif actual > 0:
+        variance_percent = 100.0
+    else:
+        variance_percent = 0.0
+
+    status: BudgetStatus
+    if planned <= 0 and actual > 0:
+        status = "over_budget"
+    elif abs(variance_percent) <= tolerance_percent:
+        status = "on_track"
+    else:
+        status = "over_budget" if variance_percent > tolerance_percent else "under_budget"
+    return planned, actual, variance, variance_percent, status
 
 
 class BudgetService:
@@ -27,6 +52,7 @@ class BudgetService:
         include_on_track: bool = True,
         top_n: int | None = None,
     ) -> BudgetVarianceResponse:
+        period_start, period_end = whole_months(period_start, period_end)
         rows = self.repository.get_budget_vs_actual_by_center(
             start_date=period_start,
             end_date=period_end,
@@ -35,26 +61,7 @@ class BudgetService:
 
         all_items: list[BudgetVarianceItem] = []
         for row in rows:
-            planned = round(row["planned_amount"], 2)
-            actual = round(row["actual_amount"], 2)
-            variance = round(actual - planned, 2)
-
-            if planned > 0:
-                variance_percent = round((variance / planned) * 100, 2)
-            elif actual > 0:
-                variance_percent = 100.0
-            else:
-                variance_percent = 0.0
-
-            status: BudgetStatus
-            if planned <= 0 and actual > 0:
-                status = "over_budget"
-            elif abs(variance_percent) <= tolerance_percent:
-                status = "on_track"
-            elif variance_percent > tolerance_percent:
-                status = "over_budget"
-            else:
-                status = "under_budget"
+            planned, actual, variance, variance_percent, status = _compare(row["planned_amount"], row["actual_amount"], tolerance_percent)
 
             all_items.append(
                 BudgetVarianceItem(
@@ -89,10 +96,59 @@ class BudgetService:
             items=items,
         )
 
+    def monthly_matrix(
+        self, period_start: date, period_end: date, cost_center_ids: list[int] | None = None, tolerance_percent: float = 3.0
+    ) -> BudgetMatrixResponse:
+        """Budget x actual of every cost center in every month, with totals on both axes."""
+        period_start, period_end = whole_months(period_start, period_end)
+        months = months_between(period_start, period_end)
+        centers = [item for item in self.repository.list_cost_centers() if not cost_center_ids or item["id"] in cost_center_ids]
+        actual = {
+            (row["cost_center_id"], row["month"]): row["total_amount"]
+            for row in self.repository.get_monthly_center_totals(
+                period_start, period_end, scope=DimensionScope(cost_center_ids=cost_center_ids or [])
+            )
+        }
+        planned = {
+            (row["cost_center_id"], row["month"]): row["planned_amount"]
+            for row in self.repository.get_monthly_center_budget(period_start, period_end, cost_center_ids or None)
+        }
+
+        def cell(keys: list[tuple[int, date]], month: date | None) -> BudgetMatrixCell:
+            values = _compare(sum(planned.get(key, 0.0) for key in keys), sum(actual.get(key, 0.0) for key in keys), tolerance_percent)
+            return BudgetMatrixCell(
+                month=month,
+                planned_amount=values[0],
+                actual_amount=values[1],
+                variance_amount=values[2],
+                variance_percent=values[3],
+                status=values[4],
+            )
+
+        ids = [center["id"] for center in centers]
+        return BudgetMatrixResponse(
+            period_start=period_start,
+            period_end=period_end,
+            tolerance_percent=tolerance_percent,
+            months=months,
+            rows=[
+                BudgetMatrixRow(
+                    cost_center_id=center["id"],
+                    cost_center=center["name"],
+                    cells=[cell([(center["id"], month)], month) for month in months],
+                    total=cell([(center["id"], month) for month in months], None),
+                )
+                for center in centers
+            ],
+            month_totals=[cell([(center_id, month) for center_id in ids], month) for month in months],
+            total=cell([(center_id, month) for center_id in ids for month in months], None),
+        )
+
     def variance_drivers(
         self, period_start: date, period_end: date, cost_center_ids: list[int] | None = None
     ) -> BudgetVarianceDriversResponse:
         """Explains a budget variance by category and by month for one or more cost centers."""
+        period_start, period_end = whole_months(period_start, period_end)
         scope = DimensionScope(cost_center_ids=cost_center_ids or [])
         days = (period_end - period_start).days + 1
         basis_end = period_start - timedelta(days=1)

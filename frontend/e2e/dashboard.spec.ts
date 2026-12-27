@@ -17,7 +17,7 @@ test("applies filters through the URL and restores them on reload", async ({ pag
   await page.goto("/dashboard");
   await expect(kpi(page, "Custo total")).toHaveText("R$ 14.809.110,47");
 
-  await page.getByLabel("Centro de custo", { exact: true }).selectOption({ label: "Operacoes" });
+  await page.getByLabel("Centro de custo", { exact: true }).selectOption({ label: "Operações" });
   await page.getByRole("button", { name: "Aplicar filtros" }).click();
 
   await expect(page).toHaveURL(/center=1/);

@@ -10,6 +10,9 @@ from app.schemas.analytics import AnomalyDetectionResponse, AnomalyItem, WasteRa
 from app.schemas.costs import DimensionScope
 from app.schemas.opportunities import QuickWinOpportunity, QuickWinsResponse
 
+# Spread assumed for a constant history, as a share of its mean.
+FLAT_HISTORY_SPREAD = 0.05
+
 
 class AnalyticsService:
     def __init__(self, repository: CostRepository) -> None:
@@ -37,6 +40,8 @@ class AnalyticsService:
             current_total = row["total_amount"]
             previous_total = previous_map.get(key, 0.0)
             estimated_waste = max(0.0, current_total - previous_total)
+            if estimated_waste == 0:
+                continue  # stable or falling spend is not waste
             variation_percent = ((current_total - previous_total) / previous_total * 100) if previous_total else 100.0
             ranking.append(
                 WasteRankingItem(
@@ -76,8 +81,9 @@ class AnalyticsService:
                 if len(history) < 2:
                     continue
                 mean_value = fmean(history)
-                std_value = pstdev(history)
-                if std_value == 0:
+                # A perfectly flat history has no spread to compare with, yet a jump after it matters.
+                std_value = pstdev(history) or mean_value * FLAT_HISTORY_SPREAD
+                if std_value <= 0:
                     continue
                 current_amount = amounts[idx]
                 z_score = (current_amount - mean_value) / std_value

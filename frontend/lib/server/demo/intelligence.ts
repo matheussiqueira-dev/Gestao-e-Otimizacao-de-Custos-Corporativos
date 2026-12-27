@@ -202,7 +202,8 @@ export function closingForecast(engine: DemoEngine, asOf: string | null, scope: 
 
 // --- Budget variance drivers ---------------------------------------------------------
 
-export function varianceDrivers(engine: DemoEngine, periodStart: string, periodEnd: string, costCenterIds: number[]): BudgetVarianceDriversResponse {
+export function varianceDrivers(engine: DemoEngine, startDate: string, endDate: string, costCenterIds: number[]): BudgetVarianceDriversResponse {
+  const [periodStart, periodEnd] = [monthStart(startDate), monthEnd(endDate)];
   const scope: DimensionScope = { ...EMPTY_SCOPE, costCenterIds };
   const days = daysBetween(periodStart, periodEnd) + 1;
   const basisEnd = addDays(periodStart, -1);
