@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { parseIdParam } from "@/features/dashboard/filters";
 import { SimulationsView } from "@/features/simulations/simulations-view";
 import { isDateWindowValid } from "@/lib/date";
 import { isIsoDate } from "@/lib/server/demo/dates";
@@ -12,14 +13,15 @@ export const metadata: Metadata = {
 
 type SimulationsPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-/** Accepts ?start=&end=&meta= from the dashboard; anything malformed is ignored. */
+/** Accepts ?start=&end=&meta=&center= from the dashboard; anything malformed is ignored. */
 export default async function SimulationsPage({ searchParams }: SimulationsPageProps) {
-  const { start, end, meta } = await searchParams;
+  const { start, end, meta, center } = await searchParams;
   const window = { startDate: String(start ?? ""), endDate: String(end ?? "") };
   const target = Number(meta);
   return (
     <SimulationsView
       initialWindow={isIsoDate(window.startDate) && isIsoDate(window.endDate) && isDateWindowValid(window) ? window : null}
+      initialCenterId={parseIdParam(typeof center === "string" ? center : null)}
       initialTarget={Number.isFinite(target) && target > 0 ? target : null}
     />
   );

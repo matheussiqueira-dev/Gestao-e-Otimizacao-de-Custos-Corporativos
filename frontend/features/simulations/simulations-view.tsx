@@ -35,9 +35,10 @@ type SimulationsViewProps = {
   /** Period and savings target brought from the dashboard link. */
   initialWindow: DateWindow | null;
   initialTarget: number | null;
+  initialCenterId: number | "";
 };
 
-export function SimulationsView({ initialWindow, initialTarget }: SimulationsViewProps) {
+export function SimulationsView({ initialWindow, initialTarget, initialCenterId }: SimulationsViewProps) {
   const { dimensions, loading: dimensionsLoading, error: dimensionsError } = useDimensions();
   const { latestDate } = useLatestDataDate();
   const library = useScenarioLibrary();
@@ -160,7 +161,9 @@ export function SimulationsView({ initialWindow, initialTarget }: SimulationsVie
         <GoalSeekPanel
           dateWindow={dateWindow}
           windowValid={windowValid}
+          centers={dimensions.centers}
           categories={dimensions.categories}
+          initialCenterId={initialCenterId}
           initialTarget={initialTarget}
           onApply={(centerCuts) => {
             setCuts({ centerCuts, categoryCuts: [] });

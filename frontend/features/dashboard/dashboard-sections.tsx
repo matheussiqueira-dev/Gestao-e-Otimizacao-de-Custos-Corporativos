@@ -1,17 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { BarTable } from "@/components/bar-table";
 import { TimeChart } from "@/components/time-chart-lazy";
 import { Block, EmptyState, Section, Stat, StatRow } from "@/components/ui";
 import { buildAnomaliesCsv, buildBudgetVarianceCsv } from "@/features/simulations/csv";
 import { downloadCsv } from "@/lib/csv";
-import { isWholeMonths } from "@/lib/date";
 import { formatCompactPercent, formatCurrency, formatPeriod, formatSignedPercent } from "@/lib/format";
 
 import { BudgetMatrix } from "./components/budget-matrix";
+import { BudgetScopeNotes } from "./components/budget-scope-notes";
 import { BudgetTable } from "./components/budget-table";
 import { ClosingForecast } from "./components/closing-forecast";
 import { AnomaliesTable, GrowthTable, QuickWinsTable } from "./components/dashboard-tables";
@@ -31,8 +31,15 @@ export function DashboardSections({ data, filters }: SectionsProps) {
   const explaining = choice === undefined ? (overrun ? { costCenterId: overrun.cost_center_id, costCenter: overrun.cost_center } : null) : choice;
   const trend = useMemo(() => buildTrendChart(data.overview), [data.overview]);
   const totalChange = percentChange(data.overview.total_cost, data.previousOverview.total_cost);
-  const dimensionFiltered = Boolean(filters.projectId || filters.categoryId);
   const hasCosts = data.overview.trend.length > 0;
+
+  // A link such as /dashboard#desvio arrives before the sections exist.
+  useEffect(() => {
+    const target = window.location.hash.slice(1);
+    if (target) {
+      document.getElementById(target)?.scrollIntoView();
+    }
+  }, []);
 
   return (
     <>
@@ -54,12 +61,7 @@ export function DashboardSections({ data, filters }: SectionsProps) {
           </button>
         }
       >
-        {!isWholeMonths(filters) && (
-          <p className="note">O orçamento é mensal. Nesta seção, o período foi ampliado para meses completos.</p>
-        )}
-        {dimensionFiltered && (
-          <p className="note">O orçamento é definido por centro de custo: filtros de projeto e categoria não se aplicam a estas tabelas.</p>
-        )}
+        <BudgetScopeNotes filters={filters} />
         <Block title="Orçado e realizado por centro">
           <BudgetTable
             budget={data.budget}
@@ -105,7 +107,7 @@ export function DashboardSections({ data, filters }: SectionsProps) {
         title="O que fazer"
         lead={describeQuickWins(data)}
         actions={
-          <Link href={planHref(data)} className="button button-primary">
+          <Link href={planHref(data, filters.centerId)} className="button button-primary">
             {data.budget.total_variance > 0 ? "Montar plano para cobrir o desvio" : "Montar plano de cortes"}
           </Link>
         }

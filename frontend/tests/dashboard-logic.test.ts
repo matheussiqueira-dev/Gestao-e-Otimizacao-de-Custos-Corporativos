@@ -22,6 +22,7 @@ import { axisTicks } from "@/components/time-chart";
 import { matrixCellClass } from "@/features/dashboard/components/matrix-table";
 import { describeDeviation, describeQuickWins, planHref } from "@/features/dashboard/sentences";
 import type { DashboardData } from "@/features/dashboard/data";
+import { describeScope } from "@/features/report/report-view";
 import { formatPeriod, formatShortMonth, formatSignedCurrency, formatSignedPercent } from "@/lib/format";
 import { handleDemoRequest } from "@/lib/server/demo/handler";
 import type { AnomalyItem, BudgetMatrixCell, BudgetVarianceItem, BudgetVarianceResponse, CostOverviewResponse, QuickWinsResponse } from "@/lib/types";
@@ -140,8 +141,8 @@ describe("dashboard sentences", () => {
     const data = { budget } as DashboardData;
 
     expect(describeDeviation(data)).toMatch(/^De ago\/2025 a jan\/2026, o realizado ficou \+R\$.*\d de 5 centros ficaram acima do orçado\.$/);
-    expect(planHref(data)).toBe(`/simulacoes?start=2025-08-01&end=2026-01-31&meta=${Math.ceil(budget.total_variance)}`);
-    expect(planHref({ budget: { ...budget, total_variance: -1 } } as DashboardData)).not.toContain("meta");
+    expect(planHref(data, "")).toBe(`/simulacoes?start=2025-08-01&end=2026-01-31&meta=${Math.ceil(budget.total_variance)}`);
+    expect(planHref({ budget: { ...budget, total_variance: -1 } } as DashboardData, 1)).toBe("/simulacoes?start=2025-08-01&end=2026-01-31&center=1");
   });
 
   it("adapts the savings sentence to the number of opportunities", () => {
@@ -158,6 +159,17 @@ describe("dashboard sentences", () => {
     expect(describeQuickWins(quickWins(5))).toContain("nas 3 primeiras oportunidades");
     expect(describeQuickWins(quickWins(1))).toContain("na única oportunidade");
     expect(describeQuickWins(quickWins(0))).toContain("Nenhuma oportunidade");
+  });
+});
+
+describe("report scope", () => {
+  const filters: DashboardFilters = { ...defaults, centerId: 1, projectId: "", categoryId: 8 };
+
+  it("names the filters and never claims full coverage when the lists are missing", () => {
+    const dimensions = { centers: [{ id: 1, code: "CC-OPS", name: "Operações" }], projects: [], categories: [] };
+
+    expect(describeScope(filters, dimensions)).toBe("Operações, categoria 8");
+    expect(describeScope({ ...filters, centerId: "", categoryId: "" }, dimensions)).toBe("Todos os centros, projetos e categorias");
   });
 });
 

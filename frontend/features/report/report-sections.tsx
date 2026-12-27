@@ -2,17 +2,19 @@
 
 import { TimeChart } from "@/components/time-chart-lazy";
 import { Block, Section } from "@/components/ui";
+import { BudgetScopeNotes } from "@/features/dashboard/components/budget-scope-notes";
 import { BudgetTable } from "@/features/dashboard/components/budget-table";
 import { AnomaliesTable, QuickWinsTable } from "@/features/dashboard/components/dashboard-tables";
 import { CenterProjectionTable, ForecastStats } from "@/features/dashboard/components/forecast-summary";
 import { MatrixTable } from "@/features/dashboard/components/matrix-table";
 import { VarianceExplanation } from "@/features/dashboard/components/variance-explanation";
 import type { DashboardData } from "@/features/dashboard/data";
+import type { DashboardFilters } from "@/features/dashboard/filters";
 import { buildForecastChart, describeClosing, describeForecastBasis } from "@/features/dashboard/forecast";
 import { largestOverrun } from "@/features/dashboard/metrics";
 import { describeDeviation, describeQuickWins } from "@/features/dashboard/sentences";
 
-export function ReportSections({ data }: { data: DashboardData }) {
+export function ReportSections({ data, filters }: { data: DashboardData; filters: DashboardFilters }) {
   const { forecast, budget, matrix, anomalies, quickWins } = data;
   const overrun = largestOverrun(budget);
   return (
@@ -30,6 +32,7 @@ export function ReportSections({ data }: { data: DashboardData }) {
       </Section>
 
       <Section title="Causas do desvio" lead={describeDeviation(data)}>
+        <BudgetScopeNotes filters={filters} />
         <BudgetTable budget={budget} />
         {matrix && matrix.months.length <= 12 && (
           <Block title="Desvio por centro e mês">

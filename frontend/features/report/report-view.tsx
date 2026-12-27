@@ -16,9 +16,15 @@ const ReportSections = dynamic(() => import("./report-sections").then((module) =
 });
 
 /** "Operações, Energia": the filters in words, because the form is not printed. */
-function describeScope(filters: DashboardFilters, dimensions: Dimensions): string {
-  const nameOf = (items: Dimensions["centers"], id: number | "") => (id ? items.find((item) => item.id === id)?.name : undefined);
-  const names = [nameOf(dimensions.centers, filters.centerId), nameOf(dimensions.projects, filters.projectId), nameOf(dimensions.categories, filters.categoryId)];
+export function describeScope(filters: DashboardFilters, dimensions: Dimensions): string {
+  // An id is shown when its name is unknown: a filtered report never claims to cover everything.
+  const nameOf = (kind: string, items: Dimensions["centers"], id: number | "") =>
+    id ? (items.find((item) => item.id === id)?.name ?? `${kind} ${id}`) : undefined;
+  const names = [
+    nameOf("centro", dimensions.centers, filters.centerId),
+    nameOf("projeto", dimensions.projects, filters.projectId),
+    nameOf("categoria", dimensions.categories, filters.categoryId)
+  ];
   return names.filter(Boolean).join(", ") || "Todos os centros, projetos e categorias";
 }
 
@@ -64,7 +70,7 @@ export function ReportView() {
         </Notice>
       )}
       {waiting && !invalid && <Loading height={900}>Montando o relatório</Loading>}
-      {!waiting && data && <ReportSections key={filtersKey(filters.applied)} data={data} />}
+      {!waiting && data && <ReportSections key={filtersKey(filters.applied)} data={data} filters={filters.applied} />}
     </>
   );
 }

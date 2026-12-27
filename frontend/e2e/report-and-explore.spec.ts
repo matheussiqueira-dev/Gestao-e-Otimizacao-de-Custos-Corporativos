@@ -20,6 +20,13 @@ test("the report repeats the dashboard figures and keeps its filters", async ({ 
   await expect(page.getByRole("list", { name: "Explicação do desvio" })).toContainText("R$ 1.182.641,27 (34,0%) acima do orçado");
 });
 
+test("the report says when the budget ignores a filter", async ({ page }) => {
+  await page.goto("/relatorio?start=2025-08-01&end=2026-01-15&category=8");
+
+  await expect(page.getByText("filtros de projeto e categoria não se aplicam a estas tabelas")).toBeVisible();
+  await expect(page.getByText("o período foi ampliado para meses completos")).toBeVisible();
+});
+
 test("prints the report without controls, on a few A4 pages", async ({ page }) => {
   await page.addInitScript(() => {
     window.print = () => document.documentElement.setAttribute("data-printed", "");

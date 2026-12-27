@@ -3,12 +3,15 @@ import { formatCompactPercent, formatCurrency, formatPeriod, formatSignedCurrenc
 import type { DashboardData } from "./data";
 import { budgetDeviationPercent, topQuickWinSavings } from "./metrics";
 
-/** "plan" link: the simulator opens with the period and the overrun as the savings target. */
-export function planHref(data: DashboardData): string {
+/** The simulator opens with the period, the filtered center and the overrun as the savings target. */
+export function planHref(data: DashboardData, centerId: number | ""): string {
   const { period_start: start, period_end: end, total_variance: variance } = data.budget;
   const params = new URLSearchParams({ start, end });
   if (variance > 0) {
     params.set("meta", String(Math.ceil(variance)));
+  }
+  if (centerId) {
+    params.set("center", String(centerId));
   }
   return `/simulacoes?${params.toString()}`;
 }

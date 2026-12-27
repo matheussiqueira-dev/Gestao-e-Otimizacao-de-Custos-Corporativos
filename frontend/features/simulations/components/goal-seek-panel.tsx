@@ -15,15 +15,18 @@ const DEFAULT_TARGET = 100_000;
 type GoalSeekPanelProps = {
   dateWindow: DateWindow;
   windowValid: boolean;
+  centers: DimensionItem[];
   categories: DimensionItem[];
+  initialCenterId: number | "";
   initialTarget: number | null;
   /** Turns the plan into center-level absolute cuts in the scenario editor. */
   onApply: (centerCuts: SimulationCutCenter[]) => void;
 };
 
 /** "How much do we need to cut, and where?": finds the least disruptive plan for a savings target. */
-export function GoalSeekPanel({ dateWindow, windowValid, categories, initialTarget, onApply }: GoalSeekPanelProps) {
+export function GoalSeekPanel({ dateWindow, windowValid, centers, categories, initialCenterId, initialTarget, onApply }: GoalSeekPanelProps) {
   const [target, setTarget] = useState(initialTarget ?? DEFAULT_TARGET);
+  const [centerId, setCenterId] = useState(initialCenterId);
   const [maxCutPercent, setMaxCutPercent] = useState(20);
   const [protectedIds, setProtectedIds] = useState<number[]>([]);
   const [result, setResult] = useState<{ key: string; plan: GoalSeekResponse } | null>(null);
@@ -32,9 +35,11 @@ export function GoalSeekPanel({ dateWindow, windowValid, categories, initialTarg
   const [feedback, setFeedback] = useState<string | null>(null);
   const [applied, setApplied] = useState(false);
 
-  const inputsKey = JSON.stringify([dateWindow, target, maxCutPercent, protectedIds]);
+  const inputsKey = JSON.stringify([dateWindow, target, centerId, maxCutPercent, protectedIds]);
   const plan = result?.plan;
   const stale = result !== null && result.key !== inputsKey;
+
+  const costCenterIds = centerId ? [centerId] : undefined;
 
   const toggleProtected = (id: number) =>
     setProtectedIds((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id].sort((a, b) => a - b)));
@@ -42,7 +47,7 @@ export function GoalSeekPanel({ dateWindow, windowValid, categories, initialTarg
   const fillWithOverrun = async () => {
     setError(null);
     try {
-      const budget = await getBudgetVariance({ ...dateWindow, includeOnTrack: true });
+      const budget = await getBudgetVariance({ ...dateWindow, costCenterIds, includeOnTrack: true });
       if (budget.total_variance <= 0) {
         setFeedback("O realizado do período já está dentro do orçado. Não há estouro a cobrir.");
         return;
@@ -65,7 +70,7 @@ export function GoalSeekPanel({ dateWindow, windowValid, categories, initialTarg
     setApplied(false);
     const key = inputsKey;
     try {
-      const response = await runGoalSeek({ ...dateWindow, targetSavings: target, maxCutPercent, protectedCategoryIds: protectedIds });
+      const response = await runGoalSeek({ ...dateWindow, costCenterIds, targetSavings: target, maxCutPercent, protectedCategoryIds: protectedIds });
       setResult({ key, plan: response });
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Falha ao calcular o plano.");
@@ -104,6 +109,17 @@ export function GoalSeekPanel({ dateWindow, windowValid, categories, initialTarg
               value={target}
               onChange={(event) => setTarget(sanitizeAmount(event.target.value))}
             />
+          </div>
+          <div className="field">
+            <label htmlFor="goal-center">Cortar em</label>
+            <select id="goal-center" value={centerId} onChange={(event) => setCenterId(event.target.value ? Number(event.target.value) : "")}>
+              <option value="">Todos os centros</option>
+              {centers.map((center) => (
+                <option key={center.id} value={center.id}>
+                  {center.name}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="field">
             <label htmlFor="goal-cap">Corte máximo em cada item</label>

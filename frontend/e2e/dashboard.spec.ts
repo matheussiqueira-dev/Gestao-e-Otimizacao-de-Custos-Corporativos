@@ -97,3 +97,21 @@ test("carries the overrun to the simulator", async ({ page }) => {
   await expect(page.getByLabel("Meta de economia (R$)")).toHaveValue(target);
   await expect(page.getByLabel("Data inicial")).toHaveValue("2025-08-01");
 });
+
+test("keeps the filtered center in the plan", async ({ page }) => {
+  await page.goto("/dashboard?start=2025-08-01&end=2026-01-31&center=2");
+  await page.getByRole("link", { name: "Montar plano para cobrir o desvio" }).click();
+
+  await expect(page.getByLabel("Cortar em")).toHaveValue("2");
+  await page.getByRole("button", { name: "Encontrar plano" }).click();
+  const plan = page.getByRole("region", { name: "Plano de cortes por centro e categoria" });
+  await expect(plan.getByRole("row").nth(1)).toBeVisible();
+  expect(new Set(await plan.locator("tbody tr td:first-child").allInnerTexts())).toEqual(new Set(["Tecnologia"]));
+});
+
+test("a link to a section scrolls to it once the data arrives", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Por que desviamos?" }).click();
+
+  await expect(page.getByRole("heading", { name: "Por que desviamos" })).toBeInViewport();
+});
