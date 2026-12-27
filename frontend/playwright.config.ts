@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
+/** An address that is already published, such as the public demo. */
+const EXTERNAL_URL = process.env.E2E_BASE_URL;
 
 /**
  * E2E runs against a production build in demo mode: deterministic data, no
@@ -13,7 +15,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: EXTERNAL_URL ?? `http://localhost:${PORT}`,
     trace: "retain-on-failure",
     locale: "pt-BR"
   },
@@ -21,7 +23,7 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /navigation\.spec\.ts/ }
   ],
-  webServer: {
+  webServer: EXTERNAL_URL ? undefined : {
     command: `npm run build && npm run start -- -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     timeout: 240_000,

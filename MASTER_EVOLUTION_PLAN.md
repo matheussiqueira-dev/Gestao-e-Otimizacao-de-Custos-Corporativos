@@ -1,7 +1,7 @@
 # Plano mestre de evolução
 
 > Resumo executivo, arquitetura de longo prazo, guias de implementação e código refatorado por domínio.
-> Referência: commit `4d590b2`, 27/12/2026. Veja também [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) e [ROADMAP_AND_SKILLS.md](ROADMAP_AND_SKILLS.md).
+> Referência: versão 3.0.0, commit `c39d053`, 27/12/2026. Veja também [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) e [ROADMAP_AND_SKILLS.md](ROADMAP_AND_SKILLS.md).
 
 ## 1. Resumo executivo
 
@@ -11,8 +11,8 @@ O projeto era um protótipo bem estruturado, mas difícil de mostrar e arriscado
 |---|---|---|
 | Decisão | Mostrava o passado e simulava cortes manuais | Projeta o fechamento, explica o desvio e propõe o plano de cortes |
 | Segurança | Chave da API no navegador e dependências com falhas críticas | Chave só no servidor e nenhuma falha conhecida nas dependências de produção |
-| Demonstração | Exigia Docker, PostgreSQL e Redis | Roda só com o frontend, com os mesmos números da API |
-| Testes | 15 no backend e nenhum no frontend | 41 no backend, 474 no frontend e 27 de ponta a ponta |
+| Demonstração | Exigia Docker, PostgreSQL e Redis | [Pública e sem login](https://cost-intelligence-platform-demo.vercel.app), com os mesmos números da API |
+| Testes | 15 no backend e nenhum no frontend | 124 no backend, 575 no frontend e 59 de ponta a ponta |
 | Entrega | Sem CI | Testes, tipos, auditoria, imagens Docker e análise estática |
 | Banco | Script SQL único | Migrações versionadas e testadas |
 
@@ -20,10 +20,8 @@ O projeto era um protótipo bem estruturado, mas difícil de mostrar e arriscado
 
 ### Prioridades recomendadas
 
-1. **Fechar pendências curtas:** rever a CI manual e trocar o Redis pelo Valkey.
-2. **Publicar a demonstração,** que já está tecnicamente pronta.
-3. **Construir a importação de dados,** o passo que transforma a demo em produto.
-4. **Adicionar login e organizações** antes de aceitar dados reais.
+1. **Construir a importação de dados,** o passo que transforma a demo em produto.
+2. **Adicionar login e organizações** antes de aceitar dados reais.
 
 ## 2. Princípios que guiam a evolução
 
@@ -51,17 +49,17 @@ O projeto era um protótipo bem estruturado, mas difícil de mostrar e arriscado
 
 ### 3.2 Valores monetários exatos
 
-**Problema.** O banco guarda `Numeric(14,2)`, mas o repositório converte os valores para `float` em 10 pontos. O arredondamento na saída contém o erro na escala atual, mas isso não é adequado para conciliação contábil.
+**Decisão.** Manter a conversão de `Numeric(14,2)` para `float` na leitura e arredondar na saída. O item foi encerrado com provas, não com a troca para `Decimal`.
 
-**Proposta.** Manter `Decimal` do banco até o JSON em somas e diferenças, e usar `float` apenas em estatística, como z-score e projeção.
+**Motivo.** Os testes de [`test_money_precision.py`](backend/tests/test_money_precision.py) comparam os totais com somas em `Decimal` e não encontram diferença de centavo, inclusive em volumes bem maiores que os da demonstração. A troca atingiria todos os serviços, contratos e o motor em TypeScript.
 
-**Cuidado.** A mudança atinge serviços, contratos e respostas gravadas. Vale fazê-la junto com a importação de dados, quando os valores passam a ser reais.
+**Quando reavaliar.** Se o produto passar a fazer conciliação contábil ou rateio com regra própria de arredondamento.
 
 ### 3.3 Limite de requisições por usuário
 
-**Problema.** O contador fica na memória do processo e usa o IP. Como as chamadas passam pelo BFF, a API enxerga todos os usuários com o mesmo endereço. Com mais de um processo, cada um conta separado.
+**Situação.** O BFF limita cada visitante e o identifica para a API por um código derivado do IP, sem enviar o endereço. O contador fica na memória do processo: com mais de um processo, cada um conta separado, e quem divide o mesmo IP divide o limite.
 
-**Proposta.** Contar por usuário autenticado, com o estado no Redis ou Valkey. Depende do login (4.6).
+**Proposta.** Contar por usuário autenticado, com o estado no Valkey. Depende do login (4.6).
 
 ### 3.4 Processamento em segundo plano
 
@@ -84,20 +82,15 @@ flowchart LR
 
 ## 4. Guias de implementação
 
-> O código desta seção é **proposta**, ainda não implementada. O código que já existe está na seção 5.
+> As seções 4.1, 4.3 e 4.5 já foram entregues. O código das demais é **proposta**, ainda não implementada. O código que já existe está na seção 5.
 
-### 4.1 Publicar a demonstração
+### 4.1 Publicar a demonstração (entregue)
 
-**Objetivo:** um link público, sem banco e sem custo.
+A demo está em [cost-intelligence-platform-demo.vercel.app](https://cost-intelligence-platform-demo.vercel.app), em um projeto da Vercel com raiz em `frontend/`. Cada merge em `main` gera uma nova publicação.
 
-1. Criar um projeto de hospedagem com a raiz em `frontend/`.
-2. Definir `COSTINTEL_DATA_SOURCE=demo` e `NEXT_PUBLIC_SITE_URL` com o endereço final, antes do build.
-3. Não cadastrar `COSTINTEL_API_URL` nem `COSTINTEL_API_KEY`.
-4. Rodar a CI e publicar.
-
-O plano Hobby da Vercel é [gratuito](https://vercel.com/docs/plans/hobby). Confira os termos de uso antes de qualquer finalidade comercial.
-
-**Aceite:** aviso de dados sintéticos visível, filtros e simulações funcionando e cabeçalho `X-Data-Source: demo` nas respostas.
+- Variáveis: `COSTINTEL_DATA_SOURCE=demo` e `NEXT_PUBLIC_SITE_URL`. Não há chave nem URL da API.
+- Prévias de outros branches estão desligadas e as funções têm limite de 15 segundos.
+- O [plano Hobby](https://vercel.com/docs/plans/hobby) é gratuito e restrito a uso pessoal ou não comercial. Ao passar da cota, a Vercel pode pausar o uso, sem cobrança.
 
 ### 4.2 Importar dados em CSV e Excel
 
@@ -125,16 +118,9 @@ class CostRow(BaseModel):
 
 **Aceite:** arquivo com uma linha inválida não altera o banco; arquivo reenviado é recusado; os totais importados batem com os do arquivo.
 
-### 4.3 Matriz de centro × mês
+### 4.3 Matriz de centro × mês (entregue)
 
-**Objetivo:** mostrar de relance em que mês cada centro estourou.
-
-1. O repositório já tem as consultas `get_monthly_center_totals` e `get_monthly_center_budget`.
-2. Criar `GET /budgets/matrix` com o escopo `budgets:read`, cruzando as duas.
-3. Portar a regra para o motor de demonstração e regenerar as respostas gravadas.
-4. Exibir como tabela real, com o valor em cada célula. A cor só reforça a informação.
-
-**Aceite:** a soma das células é igual ao total de `/budgets/variance` no mesmo período.
+`GET /budgets/matrix` cruza orçado e realizado por centro e mês, em até 36 meses, com a mesma regra no motor de demonstração. A tela mostra o valor em cada célula, e a cor só reforça a leitura. Um teste garante que a soma das células é igual ao total de `/budgets/variance`.
 
 ### 4.4 Alertas de orçamento e anomalia
 
@@ -159,17 +145,9 @@ if inserted is not None:
 
 **Aceite:** executar o comando duas vezes gera um único aviso.
 
-### 4.5 Relatório executivo em PDF
+### 4.5 Relatório executivo em PDF (entregue)
 
-**Objetivo:** um documento de uma ou duas páginas para reunião.
-
-1. Criar a página `/relatorio`, com os mesmos filtros na URL.
-2. Usar CSS de impressão (`@media print`) e o botão "Imprimir" do navegador, sem dependência nova.
-3. Incluir período, filtros, data de geração e a origem dos dados.
-
-A geração automática no servidor, com Playwright, só compensa quando houver envio agendado.
-
-**Aceite:** o PDF tem os mesmos números do dashboard e nenhum gráfico cortado.
+`/relatorio` usa os mesmos filtros e dados do painel, com CSS de impressão em A4 e o botão "Imprimir ou salvar em PDF". O documento traz período, filtros, data de emissão e a origem dos dados. A geração no servidor só compensa quando houver envio agendado.
 
 ### 4.6 Login, papéis e organizações
 
@@ -289,7 +267,7 @@ items = [item for item in all_items if include_on_track or item.status != "on_tr
 
 ### 5.4 Cache: indisponibilidade não derruba a API
 
-Em [`cache.py`](backend/app/core/cache.py), timeouts curtos impedem que um Redis fora do ar trave as requisições:
+Em [`cache.py`](backend/app/core/cache.py), timeouts curtos impedem que um cache fora do ar trave as requisições:
 
 ```python
 redis.Redis.from_url(
@@ -397,13 +375,15 @@ Não há margem de tolerância: qualquer diferença numérica reprova a CI.
 
 ### 5.10 Exportação: planilhas sem fórmulas injetadas
 
-Em [`csv.ts`](frontend/features/simulations/csv.ts), um nome cadastrado como `=HYPERLINK(...)` é tratado como texto:
+Em [`csv.ts`](frontend/lib/csv.ts), um nome cadastrado como `=HYPERLINK(...)` é tratado como texto:
 
 ```ts
-const FORMULA_TRIGGERS = /^[=+\-@\t\r]/;
+const FORMULA_TRIGGERS = /^(?:[\t\r\n]|\s*[=+\-@＝＋－＠])/;
 
+/** Quotes a cell and neutralizes formula injection for text values (CWE-1236). */
 export function escapeCsvCell(value: string | number): string {
-  let text = String(value);
+  // Decimal comma, so pt-BR spreadsheets read numbers as numbers.
+  let text = typeof value === "number" ? String(value).replace(".", ",") : value;
   if (typeof value === "string" && FORMULA_TRIGGERS.test(text)) {
     text = `'${text}`;
   }
@@ -425,10 +405,10 @@ export function escapeCsvCell(value: string | number): string {
 
 | Indicador | Hoje | Meta |
 |---|---|---|
-| Vulnerabilidades altas ou críticas corrigíveis | 0, com o PR 41 | 0 |
-| Cobertura do backend | 83% | Manter em 80% ou mais |
-| Testes de ponta a ponta | 27 de 27 | 100% aprovados |
-| Diferenças entre demo e API | 0 em 431 casos | 0 |
-| Demonstração pública | Não publicada | No ar |
+| Vulnerabilidades altas ou críticas corrigíveis | 0 conhecidas | 0 |
+| Cobertura do backend | 85% | Manter em 80% ou mais |
+| Testes de ponta a ponta | 59 de 59 | 100% aprovados |
+| Diferenças entre demo e API | 0 em 475 casos | 0 |
+| Demonstração pública | No ar | No ar |
 | Importação de dados | Inexistente | Arquivo de exemplo carregado e conferido |
-| Conversões de dinheiro para `float` no repositório | 10 | 0, salvo em estatística |
+| Erro de centavo nos totais | 0, provado por teste | 0 |
