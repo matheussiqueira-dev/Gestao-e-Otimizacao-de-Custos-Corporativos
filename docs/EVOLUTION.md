@@ -148,7 +148,7 @@ Tomadas em 2026-12-27:
 
 Pendentes do dono:
 
-- PRs abertos do Dependabot: revisar um a um. As versões majors (Python 3.15, Node 25, TypeScript 7) pedem validação própria.
+- Versões majors ainda não adotadas (Python 3.15, Node 25, TypeScript 7): cada uma pede validação própria. Não há PR do Dependabot aberto em 2026-12-27.
 - F5: incluir a contribuição por categoria nas anomalias? Muda o contrato da API e as respostas gravadas.
 
 ## 10. Registro semanal
@@ -164,7 +164,7 @@ Pendentes do dono:
 | 2026-12-08 | Ruff, mypy, pytest com cobertura, `pip-audit`, lint, typecheck, Vitest com cobertura, build, audit e e2e com o Chrome do sistema; CI só sob demanda (não disparado; nenhum run novo); backlog sem item elegível (B6/B14 aguardam o dono; B13/B15 em objetivo monitorado); feature de risco baixo F6 | `61b5b35` CSV das anomalias (F6) | frontend 472 → 474 testes, 76,42% → 76,53% de linhas; backend 39 testes, 83,21%; prod audit 0; dev 9 moderate; e2e 23/27 (mesmas 4 falhas de favicon) | `next` 16.5.x após a release de 2026-12-15; PR #33; B6 e B14 aguardam o dono |
 | 2026-12-15 | Ruff, mypy, pytest com cobertura, `pip-audit`, lint, typecheck, Vitest com cobertura, build, audit e e2e com o Chrome do sistema; CI só sob demanda (não disparado); backlog sem item elegível (B6/B14 aguardam o dono; B13/B15 em objetivo monitorado); nenhuma feature (F1 e o restante de F5 exigem endpoint novo e snapshot da demo, risco médio); patch de segurança do Next.js ainda não publicado; Vite transitivo em faixa critical fora do `npm audit` | `dabe38a` Vite transitivo 8.4.3 (B16) | sem piora: backend 39 testes, 83,21%; frontend 474 testes, 76,53%; prod audit 0; dev 9 moderate; e2e 23/27 (mesmas 4 falhas de favicon); Vite 8.3.5 → 8.4.3 | `next` 16.5.x corrigido assim que publicado; PR #33; B6 e B14 aguardam o dono |
 | 2026-12-22 | Ruff, mypy, pytest com cobertura, `pip-audit`, lint, typecheck, Vitest com cobertura, build, audit e e2e com o Chrome do sistema; CI só sob demanda (não disparado); backlog sem outro item elegível (B6/B14 aguardam o dono; B13/B15 em objetivo monitorado); nenhuma feature (F1 e o restante de F5 exigem endpoint novo, risco médio) | `13ff9b7` Next.js 16.5.3 e `semver` corrigido (B17) | sem piora: backend 39 testes, 83,21%; frontend 474 testes, 76,53%; prod audit 1 → 0; dev 10 → 2 moderate; e2e 23/27 (mesmas 4 falhas de favicon) | B6 e B14 aguardam o dono; PR #33 |
-| 2026-12-27 | Revisão de segurança, revisão de código por PR, suíte completa, e2e na demo local, na stack do Docker e na demo publicada, CI e CodeQL | PR 49 segurança; PR 50 Valkey, Superset, matriz e versão; PR 51 interface; demo publicada | backend 50 → 124 testes, 84% → 85%; frontend 474 → 575 testes, 77% → 84% de linhas; e2e 27 → 59; JavaScript total de `/dashboard` 234 → 159 KB | Importação de CSV e Excel; PRs do Dependabot |
+| 2026-12-27 | Revisão de segurança, revisão de código por PR, suíte completa, e2e na demo local, na stack do Docker e na demo publicada, CI e CodeQL | PR 49 segurança; PR 50 Valkey, Superset, matriz e versão; PR 51 interface; demo publicada | backend 50 → 124 testes, 84% → 85%; frontend 474 → 575 testes, 77% → 84% de linhas; e2e 27 → 59; JavaScript total de `/dashboard` 234 → 159 KB | Importação de CSV e Excel |
 
 ## 11. Revisão de segurança de 27/12/2026
 
