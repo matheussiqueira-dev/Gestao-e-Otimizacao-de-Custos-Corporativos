@@ -20,7 +20,7 @@ O projeto era um protótipo bem estruturado, mas difícil de mostrar e arriscado
 
 ### Prioridades recomendadas
 
-1. **Fechar pendências curtas:** licença e revisão das dependências.
+1. **Fechar pendências curtas:** rever a CI manual e trocar o Redis pelo Valkey.
 2. **Publicar a demonstração,** que já está tecnicamente pronta.
 3. **Construir a importação de dados,** o passo que transforma a demo em produto.
 4. **Adicionar login e organizações** antes de aceitar dados reais.
@@ -420,7 +420,6 @@ export function escapeCsvCell(value: string | number): string {
 | Dados reais sem isolamento | Vazamento entre empresas | Bloquear até concluir 4.6 |
 | Projeção com pouco histórico | Decisão baseada em faixa larga | Exibir a faixa e o backtest; sazonalidade só com 24 meses ou mais |
 | Dependências desatualizadas | Novas vulnerabilidades | Dependabot, auditorias e Trivy |
-| Repositório sem licença | Reuso indefinido | Escolher uma licença |
 
 ## 7. Como medir o progresso
 

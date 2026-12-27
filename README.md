@@ -372,5 +372,9 @@ npm run e2e           # Playwright no build de produção em modo demo: fluxos, 
 - Métricas Prometheus + dashboard de SLI/SLO.
 - Processamento assíncrono para analytics pesados.
 
+## Licença
+
+Distribuído sob a [licença MIT](LICENSE).
+
 Autoria: Matheus Siqueira  
 Website: https://www.matheussiqueira.dev/
