@@ -23,6 +23,8 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0
+# The base image can lag behind Alpine's security fixes (e.g. BusyBox CVE-2026-124747).
+RUN apk upgrade --no-cache
 # The runtime only executes `node server.js`: drop the package managers bundled
 # with the base image (their dependencies are the image's only HIGH CVEs).
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
