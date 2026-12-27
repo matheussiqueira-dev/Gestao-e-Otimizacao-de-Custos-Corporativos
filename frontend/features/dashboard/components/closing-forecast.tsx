@@ -2,20 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { LineChart } from "@/components/charts";
-import { EmptyState, KpiCard, Notice, Panel, Pill } from "@/components/ui";
+import { TimeChart } from "@/components/time-chart-lazy";
+import { Block, EmptyState, Notice } from "@/components/ui";
 import { type DimensionFilters, getClosingForecast, isAbortError } from "@/lib/api";
-import { formatCompactPercent, formatCurrency, formatMonthLabel } from "@/lib/format";
+import { formatMonthLabel } from "@/lib/format";
 import type { ClosingForecastResponse } from "@/lib/types";
 
-import { buildForecastChart, isBacktest, PROJECTION_STATUS_LABEL } from "../forecast";
-
-const CHART_OPTIONS = {
-  plugins: {
-    // The lower band edge only exists to fill the band; keep it out of the legend.
-    legend: { labels: { filter: (item: { text: string }) => !item.text.includes("(mín.)") } }
-  }
-} as const;
+import { buildForecastChart, describeClosing, describeForecastBasis, isBacktest } from "../forecast";
+import { CenterProjectionTable, ForecastStats } from "./forecast-summary";
 
 type BacktestResult = { asOf: string; forecast: ClosingForecastResponse | null; error: string | null };
 
@@ -43,59 +37,38 @@ function useBacktest(asOf: string | null, dimensions: DimensionFilters) {
   return { forecast: current?.forecast ?? null, error: current?.error ?? null, loading: asOf !== null && current === null };
 }
 
-export function ClosingForecastPanel({ initial, dimensions }: { initial: ClosingForecastResponse; dimensions: DimensionFilters }) {
+export function ClosingForecast({ initial, dimensions }: { initial: ClosingForecastResponse; dimensions: DimensionFilters }) {
   const [asOfMonth, setAsOfMonth] = useState("");
   const asOf = asOfMonth ? `${asOfMonth}-28` : null;
   const backtest = useBacktest(asOf, dimensions);
   const forecast = backtest.forecast ?? initial;
   const chart = useMemo(() => buildForecastChart(forecast), [forecast]);
-  const latestMonth = initial.as_of_month?.slice(0, 7) ?? "";
 
   if (initial.as_of_month === null) {
-    return null;
+    return <EmptyState title="Sem histórico para projetar">Não há lançamentos nos filtros escolhidos. Limpe os filtros para ver a projeção.</EmptyState>;
   }
 
-  const variance = forecast.projected_variance_percent;
-  const backtesting = isBacktest(forecast);
-
   return (
-    <section id="projecao-dashboard" className="grid" aria-label="Projeção de fechamento do ano">
-      <div className="grid metrics-grid">
-        <KpiCard
-          label={`Fechamento projetado ${forecast.year}`}
-          value={formatCurrency(forecast.projected_total)}
-          subtitle={`Faixa de 80%: ${formatCurrency(forecast.projected_lower)} a ${formatCurrency(forecast.projected_upper)}`}
-        />
-        <KpiCard
-          label="Realizado no ano"
-          value={formatCurrency(forecast.actual_to_date)}
-          subtitle={`Até ${formatMonthLabel(forecast.as_of_month ?? "")}`}
-        />
-        <KpiCard
-          label="Orçamento anual"
-          value={forecast.budget_total !== null ? formatCurrency(forecast.budget_total) : "—"}
-          subtitle={forecast.budget_comparable ? "Soma dos centros no escopo" : "Indisponível com filtro de projeto/categoria"}
-        />
-        <KpiCard
-          label="Desvio projetado"
-          value={forecast.projected_variance !== null ? formatCurrency(forecast.projected_variance) : "—"}
-          subtitle={variance !== null ? `${formatCompactPercent(variance)} do orçamento anual` : "Sem orçamento comparável"}
-          tone={variance === null ? "neutral" : variance > 3 ? "danger" : "positive"}
-        />
+    <>
+      <p className="answer wide">{describeClosing(forecast)}</p>
+      <p className="lead">{describeForecastBasis(forecast)}. A projeção sempre cobre o ano inteiro e não depende do período escolhido nos filtros.</p>
+
+      <div className="block" style={{ marginTop: 20 }}>
+        <ForecastStats forecast={forecast} />
       </div>
 
-      <div className="grid panels-grid">
-        <Panel
-          title="Projeção de fechamento"
-          subtitle="Holt com tendência amortecida por centro de custo, somado de baixo para cima. A faixa cobre 80% dos cenários prováveis."
+      <div className="split" style={{ marginTop: 32 }}>
+        <Block
+          title="Realizado, projeção e orçado por mês"
           actions={
-            <div className="field field-inline">
+            <>
               <label htmlFor="forecast-as-of">Projetar a partir de</label>
               <input
                 id="forecast-as-of"
                 type="month"
+                style={{ width: "auto" }}
                 min={`${initial.year - 1}-01`}
-                max={latestMonth}
+                max={initial.as_of_month.slice(0, 7)}
                 value={asOfMonth}
                 onChange={(event) => setAsOfMonth(event.target.value)}
               />
@@ -104,56 +77,25 @@ export function ClosingForecastPanel({ initial, dimensions }: { initial: Closing
                   Usar dados mais recentes
                 </button>
               )}
-            </div>
+            </>
           }
         >
           {backtest.error && <Notice kind="error">{backtest.error}</Notice>}
-          {backtesting && (
+          {isBacktest(forecast) && forecast.as_of_month && (
             <Notice>
-              Backtest: o modelo usou dados só até {formatMonthLabel(forecast.as_of_month ?? "")}. Compare a linha tracejada com o realizado dos
+              Teste do modelo: ele usou dados só até {formatMonthLabel(forecast.as_of_month)}. Compare a linha tracejada com o realizado dos
               meses seguintes.
             </Notice>
           )}
-          <div className="chart-shell" aria-busy={backtest.loading}>
-            <LineChart data={chart} options={CHART_OPTIONS} ariaLabel="Gráfico do realizado mensal, da projeção até dezembro com faixa de 80% e do orçamento mensal" />
+          <div aria-busy={backtest.loading}>
+            <TimeChart data={chart} ariaLabel="Realizado mensal, projeção até dezembro com faixa de 80% e orçado mensal" />
           </div>
-        </Panel>
-
-        <Panel title="Fechamento projetado por centro" subtitle="Onde o ano deve terminar acima ou abaixo do orçamento, se a tendência atual continuar.">
-          {forecast.by_cost_center.length > 0 ? (
-            <div className="table-shell" role="region" aria-label="Tabela de fechamento projetado por centro" tabIndex={0}>
-              <table>
-                <caption className="table-caption">Projeção anual por centro comparada ao orçamento.</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Centro</th>
-                    <th scope="col">Projetado</th>
-                    <th scope="col">Orçado</th>
-                    <th scope="col">Desvio</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {forecast.by_cost_center.map((center) => (
-                    <tr key={center.cost_center_id}>
-                      <td>{center.cost_center}</td>
-                      <td>{formatCurrency(center.projected_total)}</td>
-                      <td>{center.budget_total !== null ? formatCurrency(center.budget_total) : "—"}</td>
-                      <td>
-                        <Pill tone={center.status === "over_budget" ? "danger" : center.status === "no_budget" ? "neutral" : "positive"}>
-                          {center.projected_variance_percent !== null ? formatCompactPercent(center.projected_variance_percent) : "—"}
-                          <span className="sr-only"> · {PROJECTION_STATUS_LABEL[center.status]}</span>
-                        </Pill>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <EmptyState title="Sem histórico para projetar">Não há lançamentos no escopo filtrado até o mês de referência.</EmptyState>
-          )}
-        </Panel>
+        </Block>
+        <Block title="Fechamento por centro">
+          <CenterProjectionTable centers={forecast.by_cost_center} />
+          <p className="note">Do maior estouro para a maior folga. Desvio em % do orçamento anual do centro.</p>
+        </Block>
       </div>
-    </section>
+    </>
   );
 }

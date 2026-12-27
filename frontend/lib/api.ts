@@ -1,9 +1,11 @@
 import {
+  AggregationDimension,
   AnomalyDetectionResponse,
   BudgetMatrixResponse,
   BudgetVarianceDriversResponse,
   BudgetVarianceResponse,
   ClosingForecastResponse,
+  CostAggregateResponse,
   CostDateRange,
   CostOverviewResponse,
   DimensionItem,
@@ -147,6 +149,11 @@ export async function getCostOverview(params: CostScopeFilters, options?: Reques
     category_ids: params.categoryIds
   });
   return fetchJSON<CostOverviewResponse>(path, {}, options);
+}
+
+export async function getCostAggregate(params: { startDate: string; endDate: string; groupBy: AggregationDimension[] }, options?: RequestOptions) {
+  const path = buildApiPath("/costs/aggregate", { start_date: params.startDate, end_date: params.endDate, group_by: params.groupBy });
+  return fetchJSON<CostAggregateResponse>(path, {}, options);
 }
 
 /** Dimension filters shared by the analytics panels and the closing forecast. */

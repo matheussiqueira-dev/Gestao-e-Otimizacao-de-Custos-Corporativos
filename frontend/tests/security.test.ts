@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { escapeCsvCell } from "@/features/simulations/csv";
+import { escapeCsvCell } from "@/lib/csv";
 import { listSavedScenarios } from "@/lib/scenario-storage";
 import { buildContentSecurityPolicy, STATIC_SECURITY_HEADERS } from "@/lib/security-headers";
 import { handleApiRequest } from "@/lib/server/api-gateway";

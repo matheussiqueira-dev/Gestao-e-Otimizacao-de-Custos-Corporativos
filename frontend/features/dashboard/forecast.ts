@@ -1,6 +1,6 @@
-import type { ChartData } from "chart.js";
-
-import { formatMonthLabel } from "@/lib/format";
+import type { ChartSeries, TimeChartData } from "@/components/time-chart";
+import { ON_TRACK_TOLERANCE_PERCENT } from "@/features/budget/narrative";
+import { formatCompactCurrency, formatCompactPercent } from "@/lib/format";
 import type { ClosingForecastResponse, ProjectionStatus } from "@/lib/types";
 
 export const PROJECTION_STATUS_LABEL: Record<ProjectionStatus, string> = {
@@ -10,68 +10,57 @@ export const PROJECTION_STATUS_LABEL: Record<ProjectionStatus, string> = {
   no_budget: "Sem orçamento comparável"
 };
 
-/** Actuals (solid), forecast (dashed) with its 80% band, and the monthly budget. */
-export function buildForecastChart(forecast: ClosingForecastResponse): ChartData<"line"> {
+/** Actuals, forecast with its 80% band, and the monthly budget. */
+export function buildForecastChart(forecast: ClosingForecastResponse): TimeChartData {
   let lastActualIndex = -1;
   forecast.months.forEach((month, index) => {
     if (forecast.as_of_month !== null && month.month <= forecast.as_of_month) {
       lastActualIndex = index;
     }
   });
-  // The forecast line starts at the last actual so both segments connect.
-  const forecastLine = forecast.months.map((month, index) =>
-    index === lastActualIndex ? month.actual : index > lastActualIndex ? month.forecast : null
-  );
+  const series: ChartSeries[] = [
+    // All actuals, including months after as_of in a backtest (the model did not see them).
+    { name: "Realizado", variant: "actual", values: forecast.months.map((month) => month.actual) },
+    {
+      name: "Projeção",
+      variant: "projection",
+      // The forecast line starts at the last actual so both segments connect.
+      values: forecast.months.map((month, index) => (index === lastActualIndex ? month.actual : index > lastActualIndex ? month.forecast : null))
+    }
+  ];
+  if (forecast.months.some((month) => month.budget !== null)) {
+    series.push({ name: "Orçado", variant: "plan", values: forecast.months.map((month) => month.budget) });
+  }
 
   return {
-    labels: forecast.months.map((month) => formatMonthLabel(month.month)),
-    datasets: [
-      {
-        label: "Realizado",
-        // All actuals, including months after as_of in a backtest (the model did not see them).
-        data: forecast.months.map((month) => month.actual),
-        borderColor: "#0f4c81",
-        backgroundColor: "#0f4c81",
-        borderWidth: 2,
-        pointRadius: 3,
-        tension: 0.25
-      },
-      {
-        label: "Projeção",
-        data: forecastLine,
-        borderColor: "#f29f4b",
-        backgroundColor: "#f29f4b",
-        borderDash: [6, 4],
-        borderWidth: 2,
-        pointRadius: 2,
-        tension: 0.25
-      },
-      {
-        label: "Faixa de 80% (mín.)",
-        data: forecast.months.map((month) => month.lower),
-        borderColor: "transparent",
-        pointRadius: 0
-      },
-      {
-        label: "Faixa de 80%",
-        data: forecast.months.map((month) => month.upper),
-        borderColor: "transparent",
-        backgroundColor: "rgba(242, 159, 75, 0.18)",
-        pointRadius: 0,
-        fill: "-1"
-      },
-      {
-        label: "Orçamento mensal",
-        data: forecast.months.map((month) => month.budget),
-        borderColor: "#3d5671",
-        backgroundColor: "#3d5671",
-        borderDash: [2, 3],
-        borderWidth: 1.5,
-        pointRadius: 0,
-        stepped: "middle"
-      }
-    ]
+    months: forecast.months.map((month) => month.month),
+    series,
+    band: {
+      name: "Faixa de 80%",
+      lower: forecast.months.map((month) => month.lower),
+      upper: forecast.months.map((month) => month.upper)
+    }
   };
+}
+
+/** "2026 deve fechar 25,8% acima do orçado": the headline of the dashboard, the report and the home page. */
+export function describeClosing(forecast: ClosingForecastResponse): string {
+  const variance = forecast.projected_variance_percent;
+  if (variance === null) {
+    return `${forecast.year} deve fechar em ${formatCompactCurrency(forecast.projected_total)}`;
+  }
+  if (Math.abs(variance) <= ON_TRACK_TOLERANCE_PERCENT) {
+    return `${forecast.year} deve fechar dentro do orçado`;
+  }
+  return `${forecast.year} deve fechar ${formatCompactPercent(Math.abs(variance))} ${variance > 0 ? "acima" : "abaixo"} do orçado`;
+}
+
+/** How much of the year is known and how much is projected. */
+export function describeForecastBasis(forecast: ClosingForecastResponse): string {
+  const actual = forecast.months.filter((month) => forecast.as_of_month !== null && month.month <= forecast.as_of_month).length;
+  const projected = forecast.months.length - actual;
+  const months = (count: number) => `${count} ${count === 1 ? "mês" : "meses"}`;
+  return projected === 0 ? `${months(actual)} realizados, nenhum projetado` : `${months(actual)} de realizado e ${months(projected)} de projeção`;
 }
 
 /** Backtest view: actuals exist after the as-of month (the model did not see them). */

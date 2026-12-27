@@ -1,93 +1,89 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { HeroSection, Panel, Pill } from "@/components/ui";
+import { Block, Notice, Section } from "@/components/ui";
+import { MatrixTable } from "@/features/dashboard/components/matrix-table";
+import { ForecastStats } from "@/features/dashboard/components/forecast-summary";
+import { describeClosing } from "@/features/dashboard/forecast";
+import { readHomeSnapshot } from "@/features/home/snapshot";
+import { formatPeriod } from "@/lib/format";
+import { resolveDataSource } from "@/lib/server/data-source";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" }
 };
 
-export default function HomePage() {
+const REPOSITORY_URL = "https://github.com/matheussiqueira-dev/Gestao-e-Otimizacao-de-Custos-Corporativos";
+
+export default async function HomePage() {
+  const snapshot = await readHomeSnapshot();
+  const isDemo = resolveDataSource() === "demo";
+
   return (
     <>
-      <HeroSection
-        eyebrow="Plataforma corporativa"
-        title="Centro de comando para decisões de custos em ritmo executivo"
-        description="Unifique diagnóstico de despesas, simulações de redução e governança analítica em uma única jornada para CFOs, controllers e líderes financeiros."
-        actions={
-          <>
-            <Link href="/dashboard" className="button button-primary">
-              Abrir Dashboard Executivo
-            </Link>
-            <Link href="/simulacoes" className="button button-secondary">
-              Modelar cenário de economia
-            </Link>
-          </>
-        }
-        aside={
-          <div className="hero-score">
-            <p className="hero-score-label">Métricas-chave da plataforma</p>
-            <div className="hero-score-grid">
-              <div>
-                <strong>4</strong>
-                <span>módulos integrados</span>
-              </div>
-              <div>
-                <strong>3</strong>
-                <span>camadas analíticas</span>
-              </div>
-              <div>
-                <strong>1</strong>
-                <span>fonte única de decisão</span>
-              </div>
-            </div>
-          </div>
-        }
-      />
+      <div className="page-header">
+        <div>
+          <h1 className="answer wide">Saiba onde o custo do ano vai fechar, por que desviou e o que cortar</h1>
+          <p className="lead">Ferramenta para CFO e controladoria que parte dos lançamentos e do orçamento por centro de custo.</p>
+        </div>
+        <div className="actions">
+          <Link href="/dashboard" className="button button-primary">
+            {isDemo ? "Abrir a demonstração" : "Abrir o painel"}
+          </Link>
+        </div>
+      </div>
 
-      <section className="grid summary-grid">
-        <Panel
-          title="Monitoramento orientado por impacto"
-          subtitle="KPIs financeiros, tendência temporal e desperdícios consolidados para priorizar iniciativas de redução."
-        >
-          <p className="helper-text">Visão contínua da saúde de custos com filtros por período, centro e projeto.</p>
-          <div className="inline-tags">
-            <Pill tone="positive">Visibilidade executiva</Pill>
-            <Pill>Diagnóstico rápido</Pill>
+      {snapshot ? (
+        <div className="section" style={{ marginTop: 32 }}>
+          <h2>{describeClosing(snapshot.forecast)}</h2>
+          <div style={{ marginTop: 16 }}>
+            <ForecastStats forecast={snapshot.forecast} />
           </div>
-        </Panel>
-
-        <Panel
-          title="Simulação com critérios reais"
-          subtitle="Combine cortes percentuais e absolutos por centro e categoria para projetar impacto antes da execução."
-        >
-          <p className="helper-text">Construa cenários, salve estratégias e compare planos de ação em minutos.</p>
-          <div className="inline-tags">
-            <Pill tone="positive">Planejamento proativo</Pill>
-            <Pill>Decisão baseada em impacto</Pill>
+          <div style={{ marginTop: 32 }}>
+            <Block title="Desvio do orçado por centro e mês" note={`${formatPeriod(snapshot.matrix.period_start, snapshot.matrix.period_end)}.`}>
+              <MatrixTable matrix={snapshot.matrix} />
+            </Block>
           </div>
-        </Panel>
+        </div>
+      ) : (
+        <Notice kind="warning">Os números não puderam ser carregados agora. Abra o painel para tentar de novo.</Notice>
+      )}
 
-        <Panel
-          title="Camada BI para escala analítica"
-          subtitle="Integração com Apache Superset para análise exploratória e dashboards compartilháveis."
-        >
-          <p className="helper-text">Conecta operações e gestão em um ecossistema único de inteligência financeira.</p>
-          <div className="inline-tags">
-            <Pill>Escala analítica</Pill>
-            <Pill tone="positive">Colaboração entre áreas</Pill>
-          </div>
-        </Panel>
-      </section>
+      <Section title="O que dá para responder">
+        <dl className="definition">
+          <dt>
+            <Link href="/dashboard#fechamento">Onde vamos fechar o ano?</Link>
+          </dt>
+          <dd>Projeção mês a mês por centro, com faixa de 80%. Volte a um mês passado e confira se o modelo teria acertado.</dd>
+          <dt>
+            <Link href="/dashboard#desvio">Por que desviamos?</Link>
+          </dt>
+          <dd>O desvio de cada centro separado por categoria e por mês, com o mês em que o gasto mudou de patamar.</dd>
+          <dt>
+            <Link href="/simulacoes">O que cortar?</Link>
+          </dt>
+          <dd>Informe quanto precisa economizar e o que não pode ser cortado. O plano começa pelo que mais cresceu.</dd>
+          <dt>
+            <Link href="/relatorio">O que levar para a reunião?</Link>
+          </dt>
+          <dd>Um relatório com os mesmos números, pronto para imprimir ou salvar em PDF.</dd>
+        </dl>
+      </Section>
 
-      <section className="timeline-card">
-        <h2>Fluxo recomendado de uso</h2>
-        <ol>
-          <li>Diagnostique tendência e variabilidade no Dashboard.</li>
-          <li>Simule cortes e priorize as maiores alavancas de economia.</li>
-          <li>Leve análises avançadas para BI e acompanhe execução semanal.</li>
-        </ol>
-      </section>
+      <Section title="Como foi feito">
+        <dl className="definition">
+          <dt>Projeção</dt>
+          <dd>Suavização exponencial com tendência amortecida, ajustada para cada centro de custo.</dd>
+          <dt>Explicações</dt>
+          <dd>Regras fixas aplicadas aos números, sem texto gerado por IA. A mesma entrada gera sempre a mesma frase.</dd>
+          <dt>Demonstração</dt>
+          <dd>Roda sem banco de dados. Os cálculos em TypeScript são comparados com os da API em Python a cada mudança e precisam ser idênticos.</dd>
+          <dt>Código</dt>
+          <dd>
+            FastAPI, PostgreSQL e Next.js, com licença MIT. <a href={REPOSITORY_URL}>Ver o repositório no GitHub</a>
+          </dd>
+        </dl>
+      </Section>
     </>
   );
 }

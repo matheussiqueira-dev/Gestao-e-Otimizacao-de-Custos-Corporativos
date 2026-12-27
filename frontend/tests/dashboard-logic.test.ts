@@ -11,13 +11,21 @@ import {
 } from "@/features/dashboard/filters";
 import {
   budgetDeviationPercent,
-  buildCategoryChart,
+  buildBreakdown,
   buildTrendChart,
   explainAnomaly,
+  largestOverrun,
   percentChange,
   topQuickWinSavings
 } from "@/features/dashboard/metrics";
-import type { AnomalyItem, BudgetVarianceResponse, CostOverviewResponse, QuickWinsResponse } from "@/lib/types";
+import { axisTicks } from "@/components/time-chart";
+import { matrixCellClass } from "@/features/dashboard/components/matrix-table";
+import { describeDeviation, describeQuickWins, planHref } from "@/features/dashboard/sentences";
+import type { DashboardData } from "@/features/dashboard/data";
+import { describeScope } from "@/features/report/report-view";
+import { formatPeriod, formatShortMonth, formatSignedCurrency, formatSignedPercent } from "@/lib/format";
+import { handleDemoRequest } from "@/lib/server/demo/handler";
+import type { AnomalyItem, BudgetMatrixCell, BudgetVarianceItem, BudgetVarianceResponse, CostOverviewResponse, QuickWinsResponse } from "@/lib/types";
 
 const defaults = { startDate: "2025-08-01", endDate: "2026-01-31" };
 
@@ -108,9 +116,93 @@ describe("dashboard metrics", () => {
       ]
     } as CostOverviewResponse;
 
-    expect(buildTrendChart(overview).datasets[0].data).toEqual([10]);
-    const categories = buildCategoryChart(overview);
-    expect(categories.labels).toEqual(["Energia", "N/A"]);
-    expect(categories.datasets[0].backgroundColor).toHaveLength(2);
+    expect(buildTrendChart(overview)).toEqual({ months: ["2025-01-01"], series: [{ name: "Realizado", variant: "actual", values: [10] }] });
+    expect(buildBreakdown(overview.by_category, "category")).toEqual([
+      { key: "Energia", label: "Energia", value: 3 },
+      { key: 1, label: "Sem nome", value: 1 }
+    ]);
+  });
+
+  it("picks the largest overrun in currency, ignoring centers within or below plan", () => {
+    const item = (cost_center: string, variance_amount: number, status: BudgetVarianceItem["status"]) => ({ cost_center, variance_amount, status }) as BudgetVarianceItem;
+    const budget = { items: [item("A", 10, "over_budget"), item("B", 90, "over_budget"), item("C", 500, "on_track")] } as BudgetVarianceResponse;
+
+    expect(largestOverrun(budget)?.cost_center).toBe("B");
+    expect(largestOverrun({ ...budget, items: [item("C", -5, "under_budget")] })).toBeNull();
+  });
+});
+
+describe("dashboard sentences", () => {
+  const read = async <T>(route: string, query: string) => (await (await handleDemoRequest("GET", route, new URLSearchParams(query), undefined)).json()) as T;
+  const period = "start_date=2025-08-01&end_date=2026-01-31";
+
+  it("describes the deviation and carries it to the simulator as the target", async () => {
+    const budget = await read<BudgetVarianceResponse>("budgets/variance", `${period}&tolerance_percent=3`);
+    const data = { budget } as DashboardData;
+
+    expect(describeDeviation(data)).toMatch(/^De ago\/2025 a jan\/2026, o realizado ficou \+R\$.*\d de 5 centros ficaram acima do orçado\.$/);
+    expect(planHref(data, "")).toBe(`/simulacoes?start=2025-08-01&end=2026-01-31&meta=${Math.ceil(budget.total_variance)}`);
+    expect(planHref({ budget: { ...budget, total_variance: -1 } } as DashboardData, 1)).toBe("/simulacoes?start=2025-08-01&end=2026-01-31&center=1");
+  });
+
+  it("adapts the savings sentence to the number of opportunities", () => {
+    const quickWins = (count: number) =>
+      ({
+        quickWins: {
+          period_start: "2025-08-01",
+          period_end: "2026-01-31",
+          target_reduction_percent: 8,
+          items: Array.from({ length: count }, () => ({ estimated_savings: 100 }))
+        }
+      }) as unknown as DashboardData;
+
+    expect(describeQuickWins(quickWins(5))).toContain("nas 3 primeiras oportunidades");
+    expect(describeQuickWins(quickWins(1))).toContain("na única oportunidade");
+    expect(describeQuickWins(quickWins(0))).toContain("Nenhuma oportunidade");
+  });
+});
+
+describe("report scope", () => {
+  const filters: DashboardFilters = { ...defaults, centerId: 1, projectId: "", categoryId: 8 };
+
+  it("names the filters and never claims full coverage when the lists are missing", () => {
+    const dimensions = { centers: [{ id: 1, code: "CC-OPS", name: "Operações" }], projects: [], categories: [] };
+
+    expect(describeScope(filters, dimensions)).toBe("Operações, categoria 8");
+    expect(describeScope({ ...filters, centerId: "", categoryId: "" }, dimensions)).toBe("Todos os centros, projetos e categorias");
+  });
+});
+
+describe("formatting", () => {
+  it("writes periods in the shortest exact form", () => {
+    expect(formatPeriod("2025-08-01", "2026-01-31")).toBe("ago/2025 a jan/2026");
+    expect(formatPeriod("2024-02-01", "2024-02-29")).toBe("fev/2024");
+    expect(formatPeriod("2025-08-01", "2026-01-15")).toBe("01/08/2025 a 15/01/2026");
+    expect(formatShortMonth("2025-12-01")).toBe("dez/25");
+  });
+
+  it("always signs deviations", () => {
+    expect(formatSignedCurrency(10).replace(/\s/g, " ")).toBe("+R$ 10,00");
+    expect(formatSignedPercent(-2.34)).toBe("-2,3%");
+    expect(formatSignedPercent(0)).toBe("0,0%");
+  });
+});
+
+describe("chart axis", () => {
+  it("covers the maximum with round steps from zero", () => {
+    expect(axisTicks(2_600_000)).toEqual([0, 1_000_000, 2_000_000, 3_000_000]);
+    expect(axisTicks(0)).toEqual([0]);
+    expect(axisTicks(7)).toEqual([0, 2, 4, 6, 8]);
+  });
+});
+
+describe("matrix shading", () => {
+  const cell = (variance_percent: number, status: BudgetVarianceItem["status"]) => ({ variance_percent, status }) as BudgetMatrixCell;
+
+  it("grows with the distance from the plan", () => {
+    expect(matrixCellClass(cell(2, "on_track"), 3)).toBe("");
+    expect(matrixCellClass(cell(8, "over_budget"), 3)).toBe("cell-over-1");
+    expect(matrixCellClass(cell(20, "over_budget"), 3)).toBe("cell-over-2");
+    expect(matrixCellClass(cell(-40, "under_budget"), 3)).toBe("cell-under-3");
   });
 });

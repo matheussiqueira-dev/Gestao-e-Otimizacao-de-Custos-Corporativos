@@ -1,19 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 
 import {
   deleteScenario,
   getServerScenariosSnapshot,
   listSavedScenarios,
+  MAX_SAVED_SCENARIOS,
   saveScenario,
   SCENARIO_NAME_MIN_LENGTH,
+  ScenarioLimitError,
   subscribeToScenarios
 } from "@/lib/scenario-storage";
 
 import { hasEffectiveCuts, type ScenarioCuts } from "./scenario-logic";
-
-const FEEDBACK_TIMEOUT_MS = 2800;
 
 /** Scenarios saved in this browser (synced across tabs) plus the comparison selection. */
 export function useScenarioLibrary() {
@@ -27,18 +27,10 @@ export function useScenarioLibrary() {
     [scenarios, selectedIds]
   );
 
-  useEffect(() => {
-    if (!feedback) {
-      return;
-    }
-    const timer = setTimeout(() => setFeedback(null), FEEDBACK_TIMEOUT_MS);
-    return () => clearTimeout(timer);
-  }, [feedback]);
-
   const save = useCallback((input: ScenarioCuts & { name: string; startDate: string; endDate: string }) => {
     const name = input.name.trim();
     if (name.length < SCENARIO_NAME_MIN_LENGTH) {
-      setFeedback(`Defina um nome com pelo menos ${SCENARIO_NAME_MIN_LENGTH} caracteres para salvar o cenário.`);
+      setFeedback(`Dê ao cenário um nome com pelo menos ${SCENARIO_NAME_MIN_LENGTH} caracteres.`);
       return;
     }
     if (!hasEffectiveCuts(input)) {
@@ -48,7 +40,11 @@ export function useScenarioLibrary() {
     try {
       saveScenario({ ...input, name });
       setFeedback(`Cenário "${name}" salvo.`);
-    } catch {
+    } catch (error) {
+      if (error instanceof ScenarioLimitError) {
+        setFeedback(`Limite de ${MAX_SAVED_SCENARIOS} cenários salvos. Exclua um para salvar outro.`);
+        return;
+      }
       setFeedback("Não foi possível salvar: o armazenamento do navegador está indisponível ou cheio.");
     }
   }, []);
@@ -56,9 +52,9 @@ export function useScenarioLibrary() {
   const remove = useCallback((id: string) => {
     try {
       deleteScenario(id);
-      setFeedback("Cenário removido.");
+      setFeedback("Cenário excluído.");
     } catch {
-      setFeedback("Não foi possível remover: o armazenamento do navegador está indisponível.");
+      setFeedback("Não foi possível excluir: o armazenamento do navegador está indisponível.");
     }
   }, []);
 

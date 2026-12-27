@@ -1,73 +1,71 @@
-"use client";
-
-import { useMemo } from "react";
-
-import { BarChart } from "@/components/charts";
-import { KpiCard, Panel } from "@/components/ui";
+import { Block, Notice, Stat, StatRow, TableRegion } from "@/components/ui";
+import { downloadCsv } from "@/lib/csv";
 import { formatCompactPercent, formatCurrency } from "@/lib/format";
-import type { SimulationResponse } from "@/lib/types";
+import type { ImpactRankingItem, SimulationResponse } from "@/lib/types";
 
-export function SimulationResult({ result }: { result: SimulationResponse }) {
-  const centerChart = useMemo(
-    () => ({
-      labels: result.center_impact_ranking.map((item) => item.entity_name),
-      datasets: [
-        {
-          label: "Economia estimada por centro",
-          data: result.center_impact_ranking.map((item) => item.estimated_savings),
-          backgroundColor: "#0f4c81"
-        }
-      ]
-    }),
-    [result]
-  );
+import { buildSimulationCsv } from "../csv";
 
+function ImpactTable({ items, heading, label }: { items: ImpactRankingItem[]; heading: string; label: string }) {
   return (
-    <>
-      <section id="resultado-simulacao" className="grid metrics-grid" aria-label="Resultado da simulação">
-        <KpiCard label="Baseline" value={formatCurrency(result.baseline_total)} subtitle="Custo total de referência" />
-        <KpiCard label="Projetado" value={formatCurrency(result.projected_total)} subtitle="Após aplicação dos cortes" />
-        <KpiCard label="Economia estimada" value={formatCurrency(result.estimated_savings)} tone="positive" />
-        <KpiCard label="Impacto percentual" value={formatCompactPercent(result.impact_percent)} tone="positive" />
-      </section>
+    <TableRegion label={label}>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{heading}</th>
+            <th scope="col" className="num">
+              Custo atual
+            </th>
+            <th scope="col" className="num">
+              Economia
+            </th>
+            <th scope="col" className="num">
+              Economia %
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <tr key={item.entity_id}>
+              <th scope="row">{item.entity_name}</th>
+              <td className="num">{formatCurrency(item.baseline_amount)}</td>
+              <td className="num">{formatCurrency(item.estimated_savings)}</td>
+              <td className="num">{formatCompactPercent(item.impact_percent)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableRegion>
+  );
+}
 
-      <section className="grid panels-grid">
-        <Panel title="Ranking de impacto por centro" subtitle="Centros com maior economia absoluta no cenário projetado.">
-          <div className="chart-shell">
-            <BarChart data={centerChart} ariaLabel="Gráfico de barras com a economia estimada por centro de custo" />
-          </div>
-        </Panel>
-
-        <Panel title="Ranking de impacto por categoria" subtitle="Categorias priorizadas para execução do plano de redução.">
-          <div className="table-shell" role="region" aria-label="Tabela de impacto por categoria" tabIndex={0}>
-            <table>
-              <caption className="table-caption">Resumo consolidado das categorias no cenário simulado.</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Categoria</th>
-                  <th scope="col">Baseline</th>
-                  <th scope="col">Projetado</th>
-                  <th scope="col">Economia</th>
-                  <th scope="col">Impacto</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.category_impact_ranking.map((item) => (
-                  <tr key={item.entity_id}>
-                    <td>{item.entity_name}</td>
-                    <td>{formatCurrency(item.baseline_amount)}</td>
-                    <td>{formatCurrency(item.projected_amount)}</td>
-                    <td>
-                      <span className="badge badge-positive">{formatCurrency(item.estimated_savings)}</span>
-                    </td>
-                    <td>{formatCompactPercent(item.impact_percent)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Panel>
-      </section>
-    </>
+export function SimulationResult({ result, period, stale }: { result: SimulationResponse; period: string; stale: boolean }) {
+  return (
+    <div className="block" id="resultado-simulacao" style={{ marginTop: 32 }}>
+      <div className="block-head">
+        <div>
+          <h3>Resultado</h3>
+          <p className="note">Cortes aplicados ao custo de {period}.</p>
+        </div>
+        <div className="actions">
+          <button type="button" className="button" onClick={() => downloadCsv("simulacao-custos.csv", buildSimulationCsv(result))}>
+            Baixar resultado em CSV
+          </button>
+        </div>
+      </div>
+      {stale && <Notice kind="warning">Os cortes ou o período mudaram. Clique em Executar simulação para atualizar o resultado.</Notice>}
+      <StatRow label="Resultado da simulação">
+        <Stat label="Custo atual" value={formatCurrency(result.baseline_total)} />
+        <Stat label="Custo projetado" value={formatCurrency(result.projected_total)} />
+        <Stat label="Economia estimada" value={formatCurrency(result.estimated_savings)} note={`${formatCompactPercent(result.impact_percent)} do custo atual`} />
+      </StatRow>
+      <div className="split even" style={{ marginTop: 32 }}>
+        <Block title="Economia por centro">
+          <ImpactTable items={result.center_impact_ranking} heading="Centro" label="Tabela de impacto por centro" />
+        </Block>
+        <Block title="Economia por categoria">
+          <ImpactTable items={result.category_impact_ranking} heading="Categoria" label="Tabela de impacto por categoria" />
+        </Block>
+      </div>
+    </div>
   );
 }

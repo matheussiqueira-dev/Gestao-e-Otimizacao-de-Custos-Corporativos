@@ -7,9 +7,10 @@ export function DemoBanner() {
   }
   return (
     <aside className="demo-banner" aria-label="Aviso de modo demonstração">
-      <strong>Modo demonstração.</strong> Dados sintéticos de jan/2025 a jan/2026, calculados no servidor com as mesmas regras da
-      API, sem banco de dados. As duas anomalias foram plantadas para demonstrar a detecção: Operações +18% desde set/2025 e
-      Viagens de Marketing +75% em nov/2025.
+      <p>
+        <strong>Dados sintéticos</strong> de uma empresa fictícia, de jan/2025 a jan/2026. Dois desvios foram incluídos de propósito:
+        Operações +18% desde set/2025 e Viagens de Marketing +75% em nov/2025.
+      </p>
     </aside>
   );
 }

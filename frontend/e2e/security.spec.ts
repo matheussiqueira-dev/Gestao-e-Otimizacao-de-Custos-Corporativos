@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const PAGES = ["/", "/dashboard", "/simulacoes", "/bi"];
+import { PAGES } from "./helpers";
 
 test("every page has a CSP with its own nonce and cannot be framed", async ({ request }) => {
   const nonces = new Set<string>();
