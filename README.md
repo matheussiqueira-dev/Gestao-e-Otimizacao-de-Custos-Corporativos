@@ -2,6 +2,8 @@
 
 Plataforma fullstack para gestão e otimização de custos corporativos, com foco em decisões financeiras orientadas por dados para CFOs, controllers e lideranças de operações.
 
+**Documentação:** [visão geral](PROJECT_OVERVIEW.md) · [fases, ferramentas e próximos passos](ROADMAP_AND_SKILLS.md) · [plano mestre de evolução](MASTER_EVOLUTION_PLAN.md)
+
 ## Visão geral do projeto
 
 O sistema integra quatro pilares:
@@ -58,7 +60,7 @@ definido), o BFF responde a partir de `frontend/lib/server/demo`, um port em Typ
 dos serviços Python sobre o dataset sintético exportado do banco.
 
 - A demo continua dinâmica: qualquer filtro, janela ou corte é calculado no servidor.
-- A paridade é verificada por testes: 270 respostas reais da API (`tests/golden`) são
+- A paridade é verificada por testes: 431 respostas reais da API (`tests/golden`) são
   reproduzidas exatamente, e as primitivas numéricas do Python (`sum`, `math.fsum`,
   `statistics.fmean/pstdev`, `round`) foram portadas bit a bit e testadas contra o CPython.
 - A interface exibe um aviso de "dados sintéticos" nesse modo.
@@ -340,7 +342,7 @@ npm run e2e           # Playwright no build de produção em modo demo: fluxos, 
 
 ### CI (GitHub Actions)
 
-`.github/workflows/ci.yml` roda em cada push/PR:
+`.github/workflows/ci.yml` roda sob demanda (*Actions → CI → Run workflow*):
 
 - **Backend**: pytest com cobertura (incluindo drift entre modelos e migrações num Postgres
   real), migração + seed, regeneração do snapshot da demo e dos golden files (falha se o
@@ -349,10 +351,9 @@ npm run e2e           # Playwright no build de produção em modo demo: fluxos, 
   Playwright (desktop + mobile + acessibilidade).
 - **Docker**: validação do compose, build das imagens e Trivy (falha em HIGH/CRITICAL corrigíveis).
 - **Ruff** (lint e formatação, regras de segurança) no backend; **CodeQL** (Python e
-  TypeScript) em `.github/workflows/codeql.yml` (o relatório SARIF fica como artifact; para publicar
-  alertas, habilite *Code scanning* nas configurações do repositório e crie a variável
-  `CODE_SCANNING_ENABLED=true`); **Dependabot** semanal (npm, pip) e mensal
-  (Docker, Actions) em `.github/dependabot.yml`.
+  TypeScript) em `.github/workflows/codeql.yml` (sob demanda; publica alertas em
+  *Security → Code scanning* quando a variável `CODE_SCANNING_ENABLED` é `true`);
+  **Dependabot** mensal (npm, pip, Docker e Actions) em `.github/dependabot.yml`.
 
 ## Boas práticas adotadas
 
