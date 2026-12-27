@@ -81,7 +81,7 @@ Cada objetivo tem métrica, baseline e meta. Atingida a meta, o objetivo sai do 
 - [ ] **B15 (P2, O6)** Adicionar ícone do site (`app/icon.svg`) — `/favicon.ico` deixa de responder 404; e2e `mobile` com o Chrome do sistema sem erro de console.
 - [x] **B16 (P0, O3)** (2026-12-15, `dabe38a`; achado deste ciclo; só lockfile, sem major) Atualizar o Vite transitivo do Vitest (8.3.5 → 8.4.3) para fora da faixa do GHSA-p4f5-76q4-ffq7 (critical; servidor de desenvolvimento exposto na rede) — lint, typecheck, 474 testes, build e `npm audit` sem piora.
 - [x] **B17 (P0, O3)** (2026-12-22, `13ff9b7`; achado deste ciclo; minor na mesma major) Atualizar `next` e `eslint-config-next` 16.4.6 → 16.5.3 pela release de segurança de 2026-12-15 (5 high, entre eles DoS por `HEAD` em Route Handler com streaming; a linha 16.4 não recebeu patch) e `semver` para 6.3.2/7.8.6 — lint, typecheck, 474 testes, build e e2e sem piora; `npm audit` com dev 10 → 2 moderate.
-- [ ] **B14 (P3, O5)** Adicionar `LICENSE` e unificar versão do produto (frontend 1.0.0 × API 1.2.0) — arquivo presente; mesma versão em `package.json` e `config.py`.
+- [ ] **B14 (P3, O5)** (parcial: `LICENSE` MIT adicionada em 2026-12-27; falta unificar a versão) Adicionar `LICENSE` e unificar versão do produto (frontend 1.0.0 × API 1.2.0) — arquivo presente; mesma versão em `package.json` e `config.py`.
 
 ## 7. Radar técnico
 
@@ -131,7 +131,6 @@ Itens a pesquisar e reavaliar toda semana (novas versões, bibliotecas, prática
 ## 9. Decisões pendentes do dono
 
 - Nome exibido único: "Cost Intelligence Platform", "Cost Command Center" ou "Gestão e Otimização de Custos Corporativos"?
-- Adicionar `LICENSE` MIT (titular Matheus Siqueira, 2026)?
 - Publicar como modo demonstração (frontend com snapshot) ou hospedar a API com dados sintéticos?
 - B6: vale levar `Decimal` por todos os serviços e pelo snapshot de paridade, ou basta arredondar a saída em duas casas e encerrar o item? É um risco baixo em valores de `Numeric(14,2)`, com mudança grande.
 - Aplicar o padrão visual do portfólio em lugar do tema claro com Space Grotesk e Source Serif 4?
