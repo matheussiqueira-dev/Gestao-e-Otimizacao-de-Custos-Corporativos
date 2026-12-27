@@ -72,8 +72,10 @@ export function addMonths(value: string, months: number): string {
 /** Month starts from `start` to `end` inclusive (both "YYYY-MM-01"). */
 export function monthRange(start: string, end: string): string[] {
   const months: string[] = [];
-  for (let current = start; current <= end; current = addMonths(current, 1)) {
-    months.push(current);
+  // Counted, not compared: "10000-01-01" sorts before "9999-12-01".
+  const count = start <= end ? monthsBetween(start, end) : 0;
+  for (let index = 0; index < count; index += 1) {
+    months.push(addMonths(start, index));
   }
   return months;
 }

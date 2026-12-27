@@ -10,11 +10,17 @@ import { demoDataset } from "./dataset";
 import { isIsoDate, lookbackStart, todayIso } from "./dates";
 import { type CostFilters, type Cut, DemoEngine, type DimensionScope, type ScenarioCuts } from "./engine";
 import { closingForecast, goalSeek, varianceDrivers } from "./intelligence";
+import { MAX_AMOUNT, MAX_DATE, MAX_ENTITY_ID, MAX_LIST_ITEMS, MIN_DATE } from "./limits";
 
 const engine = new DemoEngine(demoDataset);
 
 const VALID_GROUPS: readonly AggregationDimension[] = ["month", "cost_center", "project", "category"];
-const MAX_FILTER_IDS = 200;
+/** Issues reported per response, so that a hostile body cannot multiply its own size. */
+export const MAX_ISSUES = 20;
+/** Python int()/float() syntax: Number() would also take "0x10" and "". */
+const LONE_SURROGATE = /\p{Surrogate}/u;
+const INTEGER_TEXT = /^[+-]?\d+(\.0*)?$/;
+const NUMBER_TEXT = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
 const TRUE_VALUES = new Set(["1", "on", "t", "true", "y", "yes"]);
 const FALSE_VALUES = new Set(["0", "off", "f", "false", "n", "no"]);
 
@@ -22,8 +28,11 @@ type ValidationIssue = { loc: Array<string | number>; msg: string; type: string 
 
 /** 422 with Pydantic-style details (code "validation_error"). */
 class ValidationFailure extends Error {
-  constructor(readonly issues: ValidationIssue[]) {
+  readonly issues: ValidationIssue[];
+
+  constructor(issues: ValidationIssue[]) {
     super("validation_error");
+    this.issues = issues.slice(0, MAX_ISSUES);
   }
 }
 
@@ -35,6 +44,19 @@ class HttpFailure extends Error {
   ) {
     super(detail);
   }
+}
+
+function parseNumberText(raw: string, integer = false): number {
+  const text = raw.trim();
+  return (integer ? INTEGER_TEXT : NUMBER_TEXT).test(text) ? Number(text) : Number.NaN;
+}
+
+/** Bound violated by an ISO date, or null. */
+function dateBoundIssue(value: string): Pick<ValidationIssue, "msg" | "type"> | null {
+  if (value < MIN_DATE) {
+    return { msg: `Input should be greater than or equal to ${MIN_DATE}`, type: "greater_than_equal" };
+  }
+  return value > MAX_DATE ? { msg: `Input should be less than or equal to ${MAX_DATE}`, type: "less_than_equal" } : null;
 }
 
 function errorBody(detail: unknown, code: string, requestId: string) {
@@ -66,6 +88,11 @@ class QueryReader {
       this.fail(name, "Input should be a valid date", "date_from_datetime_parsing");
       return null;
     }
+    const bound = dateBoundIssue(raw);
+    if (bound) {
+      this.fail(name, bound.msg, bound.type);
+      return null;
+    }
     return raw;
   }
 
@@ -74,8 +101,8 @@ class QueryReader {
     if (raw === null) {
       return fallback;
     }
-    const value = Number(raw.trim());
-    if (raw.trim() === "" || !Number.isFinite(value) || (options.integer && !Number.isInteger(value))) {
+    const value = parseNumberText(raw, options.integer);
+    if (!Number.isFinite(value)) {
       this.fail(name, options.integer ? "Input should be a valid integer" : "Input should be a valid number", options.integer ? "int_parsing" : "float_parsing");
       return fallback;
     }
@@ -110,9 +137,13 @@ class QueryReader {
 
   integerList(name: string): number[] {
     return this.params.getAll(name).flatMap((raw, index) => {
-      const value = Number(raw.trim());
-      if (raw.trim() === "" || !Number.isInteger(value)) {
+      const value = parseNumberText(raw, true);
+      if (Number.isNaN(value)) {
         this.issues.push({ loc: ["query", name, index], msg: "Input should be a valid integer", type: "int_parsing" });
+        return [];
+      }
+      if (value < 1 || value > MAX_ENTITY_ID) {
+        this.issues.push({ loc: ["query", name, index], msg: `Input should be between 1 and ${MAX_ENTITY_ID}`, type: value < 1 ? "greater_than_equal" : "less_than_equal" });
         return [];
       }
       return [value];
@@ -132,8 +163,8 @@ class QueryReader {
 
 function normalizeIds(values: number[]): number[] {
   const unique = [...new Set(values)].sort((a, b) => a - b);
-  if (unique.length > MAX_FILTER_IDS) {
-    throw new HttpFailure(422, `Maximum number of ids per filter is ${MAX_FILTER_IDS}`);
+  if (unique.length > MAX_LIST_ITEMS) {
+    throw new HttpFailure(422, `Maximum number of ids per filter is ${MAX_LIST_ITEMS}`);
   }
   return unique;
 }
@@ -186,12 +217,14 @@ function validateGroupBy(groupBy: string[]): AggregationDimension[] {
 
 type BodyIssues = ValidationIssue[];
 
+const ENTITY_ID = { integer: true, min: 1, max: MAX_ENTITY_ID };
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function readNumber(value: unknown, loc: BodyIssues[number]["loc"], issues: BodyIssues, options: { integer?: boolean; min?: number; max?: number }) {
-  const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN;
+  const parsed = typeof value === "number" ? value : typeof value === "string" ? parseNumberText(value, options.integer) : Number.NaN;
   if (!Number.isFinite(parsed) || (options.integer && !Number.isInteger(parsed))) {
     issues.push({ loc, msg: options.integer ? "Input should be a valid integer" : "Input should be a valid number", type: options.integer ? "int_type" : "float_type" });
     return 0;
@@ -215,10 +248,16 @@ function readDate(body: Record<string, unknown>, field: string, issues: BodyIssu
     issues.push({ loc: ["body", field], msg: "Input should be a valid date", type: "date_from_datetime_parsing" });
     return "";
   }
+  const bound = dateBoundIssue(value);
+  if (bound) {
+    issues.push({ loc: ["body", field], ...bound });
+    return "";
+  }
   return value;
 }
 
-function readCuts(value: unknown, idField: "cost_center_id" | "category_id", loc: Array<string | number>, issues: BodyIssues): Cut[] {
+/** The list when it is one and fits the item limit; otherwise reports the issue. */
+function readList(value: unknown, loc: Array<string | number>, issues: BodyIssues): unknown[] {
   if (value === undefined) {
     return [];
   }
@@ -226,7 +265,15 @@ function readCuts(value: unknown, idField: "cost_center_id" | "category_id", loc
     issues.push({ loc, msg: "Input should be a valid list", type: "list_type" });
     return [];
   }
-  return value.map((item, index) => {
+  if (value.length > MAX_LIST_ITEMS) {
+    issues.push({ loc, msg: `List should have at most ${MAX_LIST_ITEMS} items after validation`, type: "too_long" });
+    return [];
+  }
+  return value;
+}
+
+function readCuts(value: unknown, idField: "cost_center_id" | "category_id", loc: Array<string | number>, issues: BodyIssues): Cut[] {
+  return readList(value, loc, issues).map((item, index) => {
     const itemLoc = [...loc, index];
     if (!isRecord(item)) {
       issues.push({ loc: itemLoc, msg: "Input should be a valid dictionary", type: "model_type" });
@@ -236,9 +283,9 @@ function readCuts(value: unknown, idField: "cost_center_id" | "category_id", loc
       issues.push({ loc: [...itemLoc, idField], msg: "Field required", type: "missing" });
     }
     return {
-      id: item[idField] === undefined ? 0 : readNumber(item[idField], [...itemLoc, idField], issues, { integer: true }),
+      id: item[idField] === undefined ? 0 : readNumber(item[idField], [...itemLoc, idField], issues, ENTITY_ID),
       percentCut: item.percent_cut === undefined ? 0 : readNumber(item.percent_cut, [...itemLoc, "percent_cut"], issues, { min: 0, max: 100 }),
-      absoluteCut: item.absolute_cut === undefined ? 0 : readNumber(item.absolute_cut, [...itemLoc, "absolute_cut"], issues, { min: 0 })
+      absoluteCut: item.absolute_cut === undefined ? 0 : readNumber(item.absolute_cut, [...itemLoc, "absolute_cut"], issues, { min: 0, max: MAX_AMOUNT })
     };
   });
 }
@@ -310,6 +357,8 @@ function parseComparisonRequest(body: unknown) {
       const before = issues.length;
       if (typeof name !== "string") {
         issues.push({ loc: [...loc, "scenario_name"], msg: name === undefined ? "Field required" : "Input should be a valid string", type: name === undefined ? "missing" : "string_type" });
+      } else if (LONE_SURROGATE.test(name)) {
+        issues.push({ loc: [...loc, "scenario_name"], msg: "Value error, scenario_name must be valid Unicode text", type: "value_error" });
       } else if ([...name].length < 3 || [...name].length > 80) {
         issues.push({ loc: [...loc, "scenario_name"], msg: "String should have between 3 and 80 characters", type: [...name].length < 3 ? "string_too_short" : "string_too_long" });
       }
@@ -339,17 +388,7 @@ function parseComparisonRequest(body: unknown) {
 }
 
 function readIdList(value: unknown, loc: Array<string | number>, issues: BodyIssues): number[] {
-  if (value === undefined) {
-    return [];
-  }
-  if (!Array.isArray(value)) {
-    issues.push({ loc, msg: "Input should be a valid list", type: "list_type" });
-    return [];
-  }
-  if (value.length > 200) {
-    issues.push({ loc, msg: "List should have at most 200 items after validation", type: "too_long" });
-  }
-  return value.map((item, index) => readNumber(item, [...loc, index], issues, { integer: true }));
+  return readList(value, loc, issues).map((item, index) => readNumber(item, [...loc, index], issues, ENTITY_ID));
 }
 
 /** GoalSeekRequest: field constraints, then the start <= end model validator. */
@@ -364,7 +403,7 @@ function parseGoalSeekRequest(body: unknown) {
   if (body.target_savings === undefined) {
     issues.push({ loc: ["body", "target_savings"], msg: "Field required", type: "missing" });
   } else {
-    targetSavings = readNumber(body.target_savings, ["body", "target_savings"], issues, {});
+    targetSavings = readNumber(body.target_savings, ["body", "target_savings"], issues, { max: MAX_AMOUNT });
     if (!(targetSavings > 0)) {
       issues.push({ loc: ["body", "target_savings"], msg: "Input should be greater than 0", type: "greater_than" });
     }
@@ -432,7 +471,7 @@ function handleGet(route: string, params: URLSearchParams): unknown {
       const end = query.date("end_date", false) ?? todayIso();
       const lookback = query.number("lookback_months", 6, { min: 2, max: 24, integer: true });
       const target = query.number("target_reduction_percent", 8, { min: 1, max: 30 });
-      const minimum = query.number("minimum_total", 10000, { min: 1000 });
+      const minimum = query.number("minimum_total", 10000, { min: 1000, max: MAX_AMOUNT });
       const topN = query.number("top_n", 10, { min: 1, max: 50, integer: true });
       const scope = dimensionScope(query);
       query.assertValid();

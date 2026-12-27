@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 
 import { EmptyState, HeroSection, Panel } from "@/components/ui";
+import { parseSupersetUrl } from "@/lib/superset";
 
-const supersetEmbedUrl = process.env.NEXT_PUBLIC_SUPERSET_EMBED_URL;
+const supersetEmbedUrl = parseSupersetUrl(process.env.NEXT_PUBLIC_SUPERSET_EMBED_URL)?.href;
 const hasEmbed = Boolean(supersetEmbedUrl);
 
 export const metadata: Metadata = {
@@ -88,6 +89,8 @@ export default function BIPage() {
               <iframe
                 title="Superset Dashboard"
                 src={supersetEmbedUrl}
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+                referrerPolicy="no-referrer"
                 width="100%"
                 height="520"
                 style={{ border: 0, display: "block" }}

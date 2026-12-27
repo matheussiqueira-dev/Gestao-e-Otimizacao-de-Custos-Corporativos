@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { connection } from "next/server";
 
 import { DemoBanner } from "@/components/demo-banner";
 import { TopNavigation } from "@/components/top-navigation";
@@ -45,7 +46,10 @@ export const metadata: Metadata = {
   }
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // The CSP nonce exists only per request, so pages cannot be prerendered.
+  await connection();
+
   return (
     <html lang="pt-BR">
       <body className={`${sans.variable} ${serif.variable}`}>

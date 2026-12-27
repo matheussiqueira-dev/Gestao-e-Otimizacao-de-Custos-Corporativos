@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
@@ -12,6 +11,7 @@ from app.db.session import get_db
 from app.repositories import CostRepository
 from app.schemas.budgets import BudgetVarianceDriversResponse, BudgetVarianceResponse
 from app.schemas.common import ErrorResponse
+from app.schemas.limits import EntityId, RequiredDateQuery
 from app.services import BudgetService
 
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
@@ -26,9 +26,9 @@ router = APIRouter(tags=["budgets"])
 
 @router.get("/budgets/variance", response_model=BudgetVarianceResponse, responses=ERROR_RESPONSES)
 def get_budget_variance(
-    start_date: date = Query(...),
-    end_date: date = Query(...),
-    cost_center_ids: list[int] | None = Query(default=None),
+    start_date: RequiredDateQuery,
+    end_date: RequiredDateQuery,
+    cost_center_ids: list[EntityId] | None = Query(default=None),
     tolerance_percent: float = Query(default=3.0, ge=0.0, le=30.0),
     include_on_track: bool = Query(default=True),
     top_n: int | None = Query(default=None, ge=1, le=100),
@@ -69,9 +69,9 @@ def get_budget_variance(
 
 @router.get("/budgets/variance/drivers", response_model=BudgetVarianceDriversResponse, responses=ERROR_RESPONSES)
 def get_budget_variance_drivers(
-    start_date: date = Query(...),
-    end_date: date = Query(...),
-    cost_center_ids: list[int] | None = Query(default=None),
+    start_date: RequiredDateQuery,
+    end_date: RequiredDateQuery,
+    cost_center_ids: list[EntityId] | None = Query(default=None),
     db: Session = Depends(get_db),
     _auth=Depends(require_scope("budgets:read")),
 ) -> BudgetVarianceDriversResponse | dict:

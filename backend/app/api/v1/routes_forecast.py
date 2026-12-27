@@ -1,4 +1,3 @@
-from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
@@ -10,6 +9,7 @@ from app.db.session import get_db
 from app.repositories import CostRepository
 from app.schemas.common import ErrorResponse
 from app.schemas.forecast import ClosingForecastResponse
+from app.schemas.limits import CalendarDate, EntityId
 from app.services import ForecastService
 
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
@@ -24,10 +24,10 @@ router = APIRouter(tags=["forecast"])
 
 @router.get("/forecast/closing", response_model=ClosingForecastResponse, responses=ERROR_RESPONSES)
 def get_closing_forecast(
-    as_of: date | None = Query(default=None, description="Last closed month (defaults to the latest data); earlier dates backtest"),
-    cost_center_ids: list[int] | None = Query(default=None),
-    project_ids: list[int] | None = Query(default=None),
-    category_ids: list[int] | None = Query(default=None),
+    as_of: CalendarDate | None = Query(default=None, description="Last closed month (defaults to the latest data); earlier dates backtest"),
+    cost_center_ids: list[EntityId] | None = Query(default=None),
+    project_ids: list[EntityId] | None = Query(default=None),
+    category_ids: list[EntityId] | None = Query(default=None),
     db: Session = Depends(get_db),
     _auth=Depends(require_scope("analytics:read")),
 ) -> ClosingForecastResponse | dict:

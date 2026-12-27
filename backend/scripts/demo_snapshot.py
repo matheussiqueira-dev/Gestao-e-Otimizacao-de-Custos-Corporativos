@@ -285,6 +285,27 @@ def request_matrix(rng: random.Random) -> list[Request]:
                 "scenarios": [{"scenario_name": "AB", **fixed_scenarios[0]}, {"scenario_name": "Outro", **fixed_scenarios[1]}],
             },
         ),
+        # Input bounds (app/schemas/limits.py) and repeated dimensions.
+        _get("/costs/aggregate", start_date="2025-01-01", end_date="2025-12-31", group_by=["month", "month"]),
+        _get("/costs/overview", start_date="2000-01-01", end_date="2099-12-31"),
+        _get("/budgets/variance/drivers", start_date="2000-01-01", end_date="2099-12-31"),
+        _get("/forecast/closing", as_of="2099-12-31"),
+        _get("/forecast/closing", as_of="2000-01-01"),
+        _get("/forecast/closing", as_of="2100-01-01"),
+        _get("/waste/ranking", end_date="1999-12-31"),
+        _get("/costs/overview", start_date="0001-01-01", end_date="9999-12-31"),
+        _get("/costs/overview", start_date="2025-01-01", end_date="2025-12-31", cost_center_ids=[0]),
+        _get("/costs/overview", start_date="2025-01-01", end_date="2025-12-31", cost_center_ids=[2**31]),
+        _get("/opportunities/quick-wins", end_date="2026-01-31", minimum_total=1e13),
+        _post("/simulations/goal-seek", {"start_date": "2025-01-01", "end_date": "2025-06-30", "target_savings": 1e13}),
+        _post(
+            "/simulations/run",
+            {
+                "start_date": "2025-01-01",
+                "end_date": "2025-01-31",
+                "center_cuts": [{"cost_center_id": index, "percent_cut": 1} for index in range(1, 202)],
+            },
+        ),
     ]
     return requests
 

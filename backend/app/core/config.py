@@ -1,10 +1,12 @@
 from functools import lru_cache
 from typing import Self
+from urllib.parse import urlsplit
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_API_KEY = "costintel-dev-key"
+DEV_DATABASE_URL = "postgresql+psycopg://cost_user:cost_pass@localhost:5432/costintel"
 
 
 class Settings(BaseSettings):
@@ -14,7 +16,7 @@ class Settings(BaseSettings):
     debug: bool = False
     environment: str = "development"
 
-    database_url: str = "postgresql+psycopg://cost_user:cost_pass@localhost:5432/costintel"
+    database_url: str = DEV_DATABASE_URL
     db_pool_size: int = 10
     db_max_overflow: int = 20
     db_pool_recycle_seconds: int = 1800
@@ -33,6 +35,9 @@ class Settings(BaseSettings):
 
     rate_limit_enabled: bool = True
     rate_limit_requests: int = 120
+    # Ceiling for a trusted gateway (a caller with a valid API key that identifies
+    # its own clients through X-Client-ID): all of its clients together.
+    rate_limit_gateway_requests: int = 1200
     rate_limit_window_seconds: int = 60
     # Only enable behind a reverse proxy that overwrites X-Forwarded-For;
     # otherwise any client can spoof the header to bypass the limit.
@@ -45,7 +50,7 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _reject_insecure_production_defaults(self) -> Self:
         # Fail fast instead of serving production traffic with the public dev key.
-        if self.environment.lower() != "production":
+        if not self.is_production:
             return self
         if not self.auth_enabled:
             raise ValueError("AUTH_ENABLED must be true when ENVIRONMENT=production")
@@ -53,7 +58,13 @@ class Settings(BaseSettings):
         uses_dev_key = DEV_API_KEY in self.api_keys_json if self.api_keys_json else self.api_key_value == DEV_API_KEY
         if uses_dev_key:
             raise ValueError("The development API key must not be used when ENVIRONMENT=production")
+        if urlsplit(self.database_url).password == urlsplit(DEV_DATABASE_URL).password:
+            raise ValueError("The development database password must not be used when ENVIRONMENT=production")
         return self
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment.lower() == "production"
 
 
 @lru_cache

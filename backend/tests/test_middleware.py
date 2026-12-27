@@ -43,7 +43,7 @@ def test_rate_limited_response_includes_cors_headers() -> None:
     assert blocked.status_code == 429
     assert blocked.json() == {"detail": "Rate limit exceeded"}
     assert blocked.headers.get("access-control-allow-origin") == ALLOWED_ORIGIN
-    assert blocked.headers.get("access-control-allow-credentials") == "true"
+    assert "access-control-allow-credentials" not in blocked.headers
     assert blocked.headers.get("retry-after") is not None
     exposed = blocked.headers.get("access-control-expose-headers", "").lower()
     assert "retry-after" in exposed

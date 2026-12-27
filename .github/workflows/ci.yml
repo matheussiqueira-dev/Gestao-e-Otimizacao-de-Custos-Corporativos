@@ -65,7 +65,8 @@ jobs:
       - name: Dependency audit
         run: |
           pip install pip-audit==2.10.1
-          pip-audit -r requirements.txt
+          # The lock is what the image installs.
+          pip-audit --no-deps --disable-pip -r requirements.lock
 
   frontend:
     name: Frontend (lint, types, unit, build, e2e)
