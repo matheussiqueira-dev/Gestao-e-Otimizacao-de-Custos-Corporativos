@@ -1,6 +1,6 @@
 # Plano de Evolução — gestao-e-otimizacao-de-custos-corporativos
 
-> Documento vivo, revisado semanalmente. Última revisão: 2026-12-27.
+> Documento vivo, revisado semanalmente. Última revisão: 2026-12-29.
 > Regra central: nenhuma mudança entra sem estar ligada a um objetivo desta página e sem manter ou melhorar as métricas da seção 2.
 
 ## 1. Identidade do projeto
@@ -15,18 +15,18 @@
 
 ## 2. Estado atual (baseline)
 
-**Em 2026-12-27 (`c39d053`):** backend com 124 testes e 85% de cobertura; frontend com 575 testes e 84% de linhas; e2e 59 de 59 no build local e na demo publicada, e 56 de 56 na stack do Docker antes dos 3 últimos testes; paridade em 475 casos; CI e CodeQL aprovados. A tabela abaixo é o registro de 2026-12-22.
+**Em 2026-12-27 (`c39d053`):** backend com 124 testes e 85% de cobertura; frontend com 575 testes e 84% de linhas; e2e 59 de 59 no build local e na demo publicada, e 56 de 56 na stack do Docker antes dos 3 últimos testes; paridade em 475 casos; CI e CodeQL aprovados. A tabela abaixo é o registro de 2026-12-29.
 
 | Verificação | Comando | Resultado | Data |
 | --- | --- | --- | --- |
-| Instalação | `uv venv --python 3.12` + `uv pip install -r requirements-dev.txt -c requirements.lock` / `npm ci` | PASS (Python 3.12.3) / PASS | 2026-12-22 |
-| Lint | `ruff check .`, `ruff format --check .` / `npm run lint` | PASS / PASS (0 avisos) | 2026-12-22 |
-| Typecheck | `npm run typecheck` / `mypy` (backend) | PASS (0 erros) / PASS (0 erros em 41 arquivos) | 2026-12-22 |
-| Testes | `python -m pytest --cov=app` / `npm run test:coverage` / `playwright test` | 39 passando, 2 pulados (exigem `TEST_DATABASE_URL`, rodam no CI) / 474 passando / e2e com o Chrome do sistema (config temporária, removida após a execução): 23 de 27; as 4 falhas são o `404` de `/favicon.ico` no projeto `mobile` (B15) | 2026-12-22 |
-| Cobertura | idem | backend 83,21% (mínimo de 80%); frontend 76,53% de linhas (sem mudança) | 2026-12-22 |
-| Build | `npm run build` | PASS sem acesso ao Google Fonts e sem mock (fontes locais); 0 ocorrências de `X-API-Key` em `.next/static` (Next 16.5.3 desde `13ff9b7`) | 2026-12-22 |
-| Vulnerabilidades (audit) | `npm audit` / `pip-audit -r requirements.txt` | frontend prod 0 (antes da correção: 1 moderate novo, `semver`, GHSA-rfgr-cjwv-66j6); com dev 2 moderate (`minimatch`, GHSA-g3hv-75wg-m249; antes 10); backend 0 (`pip-audit`) | 2026-12-22 |
-| CI no GitHub | API do GitHub (`CI`, `CodeQL`) | workflows só por `workflow_dispatch` desde `9201773`; nenhum run de `CI` depois de `6be2f3e` (2026-11-03, `success`) e nenhum disparado neste ciclo; nenhum check-run em `bbf335a`. 8 PRs do Dependabot seguem abertos (#19, #20, #22, #33 a #37); nenhum run disparado em 2026-12-22 | 2026-12-22 |
+| Instalação | `uv venv --python 3.12` + `uv pip install -r requirements-dev.txt -c requirements.lock` / `npm ci` | PASS (Python 3.12.3) / PASS | 2026-12-29 |
+| Lint | `ruff check .`, `ruff format --check .` / `npm run lint` | PASS (62 arquivos formatados) / PASS (0 avisos) | 2026-12-29 |
+| Typecheck | `npm run typecheck` / `mypy` (backend) | PASS (0 erros) / PASS (0 erros em 43 arquivos) | 2026-12-29 |
+| Testes | `python -m pytest --cov=app` / `npm run test:coverage` / `playwright test` | 122 passando, 2 pulados (exigem `TEST_DATABASE_URL`, rodam no CI) / 575 passando / e2e com o Chrome do sistema (config temporária, removida após a execução): 59 de 59 | 2026-12-29 |
+| Cobertura | idem | backend 85,10% (mínimo de 80%); frontend 84,66% de linhas (1.275/1.506, `lcov.info`) | 2026-12-29 |
+| Build | `npm run build` | PASS sem acesso ao Google Fonts e sem mock (fontes locais) | 2026-12-29 |
+| Vulnerabilidades (audit) | `npm audit` / `pip-audit -r requirements.txt` | frontend 0 com e sem dev; backend 0 | 2026-12-29 |
+| CI no GitHub | API do GitHub (`CI`, `CodeQL`) | workflows só por `workflow_dispatch` (decisão do dono); em `d3ee20e` os 5 checks estão `success` (frontend, backend, imagens Docker e as duas análises do CodeQL); nenhum PR aberto | 2026-12-29 |
 
 Observações: os 4 casos e2e que falham localmente são do projeto `mobile` com o Chrome do sistema: um único `404` no console em cada página; o navegador local pede `/favicon.ico`, e o projeto não tem ícone (B15). Desktop passa por completo. No CI, com o Chromium do Playwright, os 27 casos passaram em `33cf992`. Os 4 casos `mobile` voltaram a falhar só por esse motivo em 2026-11-17 e em 2026-11-24. O plano ficou desatualizado por 11 dias: `4eaef32` e `eb63817` (2026-10-26) fecharam a maior parte do backlog fora deste ciclo; os itens abaixo foram reconciliados com o código em 2026-11-03. `cost_repository.py` ainda converte `Numeric(14,2)` em `float` (10 chamadas). `metadataBase` agora vem de `NEXT_PUBLIC_SITE_URL`. Sem `LICENSE`. Banco, Redis e Superset não foram iniciados nesta auditoria; o caminho `api`, as migrações e as imagens Docker dependem do CI. Em 2026-12-15 a suíte completa repetiu os números de 2026-12-08, inclusive o e2e (23 de 27, mesmas 4 falhas de favicon no projeto `mobile` com o Chrome do sistema). A release de segurança do Next.js prevista para 2026-12-15 (linha 16.5.x) ainda não estava publicada no npm no momento da auditoria (`latest` = 16.5.1, de 2026-12-07); `next` segue em 16.4.6.
 
@@ -91,6 +91,8 @@ Itens a pesquisar e reavaliar toda semana (novas versões, bibliotecas, prática
 
 | Data | Item | Fonte | Veredito (adotar / avaliar / descartar) | Motivo |
 | --- | --- | --- | --- | --- |
+| 2026-12-29 | FastAPI 0.170.1 (lock em 0.168.4), Starlette 1.11.2 e SQLAlchemy 2.1.10 no lock | https://fastapi.tiangolo.com/release-notes/ | avaliar | minor sem aviso no `pip-audit`; aplicar junto da próxima rodada de dependências |
+| 2026-12-29 | Next.js 16.5.3, React 19.3.1, Vitest 5.1.2, ESLint 10.17.0 e Playwright 1.66.1 (todos = `latest` e = lock); TypeScript 7.1.2 (lock em 5.9.3) | https://www.npmjs.com/package/next | monitorar | sem release de segurança do Next.js após 2026-12-15; TypeScript 7 é major (seção 9) |
 | 2026-12-08 | Next.js: release de segurança agendada para 2026-12-15 (8 high, 1 medium, 1 low), publicada só na linha 16.5.x; `latest` já é 16.5.1 | https://nextjs.org/blog/upcoming-nextjs-security-release-december-2026 | adotar quando publicada | O3; `next` 16.4.6 deve ficar sem patch; subir para 16.5.x (minor) no ciclo de 2026-12-15 ou depois, com build, Vitest e e2e |
 | 2026-12-08 | FastAPI 0.165.2, Starlette 1.10.0, SQLAlchemy 2.1.10 (locks em 0.162.0, 1.8.0, 2.1.6); ESLint 10.16.0; `minimatch` 11.0.11 | https://fastapi.tiangolo.com/release-notes/ | avaliar | `pip-audit` e `npm audit --omit=dev` limpos; minors aguardam os PRs #33, #36 e #37 com CI disparado pelo dono |
 | 2026-12-01 | GHSA-ghv9-86vm-4v8m (`cross-spawn` < 7.1.0, critical, só em dev via ESLint) | https://www.npmjs.com/package/cross-spawn | adotado | `cross-spawn` 7.1.2 no lock (`0e984f7`), sem mudar `package.json`; 8.0.0 é major e não foi considerado |
@@ -129,6 +131,7 @@ Itens a pesquisar e reavaliar toda semana (novas versões, bibliotecas, prática
 | F4 | Persistência de cenários no servidor (`POST /simulations`) com escopo `simulations:write` | biblioteca de cenários compartilhada entre usuários | médio | proposta |
 | F5 | Explicação de anomalia (valor esperado, z-score, contribuição por categoria) | torna a detecção auditável | baixo | implementada em parte (2026-11-17, `cab1b5c`: colunas Esperado e Excesso e legenda do método na tabela; contribuição por categoria exige mudança no backend e no snapshot da demo) |
 | F6 | Exportação CSV das anomalias (valor, esperado, excesso, desvio padrão e z-score), com neutralização de fórmulas | leva a auditoria da detecção para planilha; complementa F3 e F5 | baixo (só frontend, sem mudança de API) | implementada (2026-12-08, `61b5b35`; 2 testes) |
+| F7 | Importação de CSV e Excel de lançamentos de custo, com validação e relatório de rejeições | permite testar a plataforma com dados próprios sem tocar no banco | médio (contrato de entrada, limites de tamanho e neutralização de fórmulas) | proposta (próximo foco indicado pelo dono em 2026-12-27) |
 
 ## 9. Decisões
 
@@ -165,6 +168,7 @@ Pendentes do dono:
 | 2026-12-15 | Ruff, mypy, pytest com cobertura, `pip-audit`, lint, typecheck, Vitest com cobertura, build, audit e e2e com o Chrome do sistema; CI só sob demanda (não disparado); backlog sem item elegível (B6/B14 aguardam o dono; B13/B15 em objetivo monitorado); nenhuma feature (F1 e o restante de F5 exigem endpoint novo e snapshot da demo, risco médio); patch de segurança do Next.js ainda não publicado; Vite transitivo em faixa critical fora do `npm audit` | `dabe38a` Vite transitivo 8.4.3 (B16) | sem piora: backend 39 testes, 83,21%; frontend 474 testes, 76,53%; prod audit 0; dev 9 moderate; e2e 23/27 (mesmas 4 falhas de favicon); Vite 8.3.5 → 8.4.3 | `next` 16.5.x corrigido assim que publicado; PR #33; B6 e B14 aguardam o dono |
 | 2026-12-22 | Ruff, mypy, pytest com cobertura, `pip-audit`, lint, typecheck, Vitest com cobertura, build, audit e e2e com o Chrome do sistema; CI só sob demanda (não disparado); backlog sem outro item elegível (B6/B14 aguardam o dono; B13/B15 em objetivo monitorado); nenhuma feature (F1 e o restante de F5 exigem endpoint novo, risco médio) | `13ff9b7` Next.js 16.5.3 e `semver` corrigido (B17) | sem piora: backend 39 testes, 83,21%; frontend 474 testes, 76,53%; prod audit 1 → 0; dev 10 → 2 moderate; e2e 23/27 (mesmas 4 falhas de favicon) | B6 e B14 aguardam o dono; PR #33 |
 | 2026-12-27 | Revisão de segurança, revisão de código por PR, suíte completa, e2e na demo local, na stack do Docker e na demo publicada, CI e CodeQL | PR 49 segurança; PR 50 Valkey, Superset, matriz e versão; PR 51 interface; demo publicada | backend 50 → 124 testes, 84% → 85%; frontend 474 → 575 testes, 77% → 84% de linhas; e2e 27 → 59; JavaScript total de `/dashboard` 234 → 159 KB | Importação de CSV e Excel |
+| 2026-12-29 | Ruff, mypy, pytest com cobertura, `pip-audit`, lint, typecheck, Vitest com cobertura, build, audit e e2e com o Chrome do sistema; checks de `d3ee20e` verdes; todos os objetivos monitorados e backlog concluído; nenhuma feature (nenhuma aprovada; a importação de CSV e Excel indicada pelo dono ainda não tem item na seção 8) | — (só este documento) | sem piora: backend 122 testes (+2 pulados), 85,10%; frontend 575 testes, 84,66%; audit 0/0; e2e 59/59 | Registrar a importação de CSV e Excel como feature e aguardar aprovação |
 
 ## 11. Revisão de segurança de 27/12/2026
 
